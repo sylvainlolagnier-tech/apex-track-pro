@@ -890,8 +890,11 @@
         // ÉTAT GLOBAL & BASE DE DONNÉES PERSISTANTE (LOCAL + MULTI-APPAREILS)
         // =====================================================================
         const STORAGE_KEY = 'apextrack_pro_v3_db';
+        const FIREBASE_DB_URL = 'https://apex-track-pro-cddb8-default-rtdb.europe-west1.firebasedatabase.app';
+        const FIREBASE_STATE_URL = `${FIREBASE_DB_URL}/apextrack_state.json`;
         const CLOUD_SYNC_BUCKET = 'apextrack-pro-sylvainlolagnier-v1';
         const CLOUD_SYNC_ENDPOINTS = [
+            FIREBASE_STATE_URL,
             `https://kvdb.io/api/v1/${CLOUD_SYNC_BUCKET}/state`,
             `https://api.jsonstorage.net/v1/json/${CLOUD_SYNC_BUCKET}-state`
         ];
@@ -1250,8 +1253,9 @@
                 let pushed = false;
                 for (const endpoint of CLOUD_SYNC_ENDPOINTS) {
                     try {
+                        const isFirebase = endpoint.includes('firebasedatabase.app');
                         const res = await fetch(endpoint, {
-                            method: 'POST',
+                            method: isFirebase ? 'PUT' : 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify(payload)
                         });
@@ -1265,7 +1269,7 @@
                 }
 
                 if (pushed) {
-                    updateSyncStatusLabel(`🌐 Synchro en ligne + locale (${payload.users.length} compte(s))`, 'text-emerald-400');
+                    updateSyncStatusLabel(`🌐 Synchro Firebase + locale (${payload.users.length} compte(s))`, 'text-emerald-400');
                 } else {
                     updateSyncStatusLabel(`💾 Sauvegarde locale active (${payload.users.length} compte(s))`, 'text-zinc-300');
                 }
@@ -1310,9 +1314,9 @@
                         renderLeaderboard();
                         populateTrackSelectors();
                     }
-                    updateSyncStatusLabel(`🌐 Synchro en ligne + locale (${db.users.length} compte(s))`, 'text-emerald-400');
+                    updateSyncStatusLabel(`🌐 Synchro Firebase + locale (${db.users.length} compte(s))`, 'text-emerald-400');
                     if (showFeedback) {
-                        showToast('Synchronisation en ligne et locale terminée !', 'success');
+                        showToast('Synchronisation Firebase et locale terminée !', 'success');
                     }
                 } else {
                     updateSyncStatusLabel(`💾 Sauvegarde locale active (${db.users.length} compte(s))`, 'text-zinc-300');
