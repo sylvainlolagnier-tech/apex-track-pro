@@ -1527,6 +1527,7 @@
             }
 
             const user = createNewPilotAccount(pseudo, email, pass);
+            resetAccountToCleanSlate(user.id);
             db.currentUser = user;
             persistDatabase(true);
             document.getElementById('auth-modal').classList.add('hidden');
@@ -1618,96 +1619,127 @@
                 if (tabName === 'gps' && gpsMap) gpsMap.invalidateSize();
                 if (tabName === 'telemetry' && liveMap) {
                     liveMap.invalidateSize();
-                    drawSelectedTrackOnLiveMap();
+                    if (captureDraftPoints.length > 0) updateCaptureDraftVisuals();
+                    else drawSelectedTrackOnLiveMap();
                 }
                 if (tabName === 'analysis' && analysisMap) {
                     analysisMap.invalidateSize();
-                    if (db.runs.length > 0) {
-                        loadRunIntoAnalysis(activeAnalyzedRunId || db.runs[0].id);
+                    const userRuns = getCurrentUserRuns();
+                    const targetRun = userRuns.find(r => r.id === activeAnalyzedRunId) || userRuns[0];
+                    loadRunIntoAnalysis(targetRun ? targetRun.id : null);
+                }
+            }, 80);
+        }
+
+        async function pushStateToCloud() {
+            if (cloudSyncInFlight) return;
+            cloudSyncInFlight = true;
+            try {
+                const payload = {
+                    users: db.users,
+                    tracks: db.tracks,
+                    runs: db.runs,
+                    posts: db.posts,
+                    notifications: db.notifications,
+                    notifPrefs: db.notifPrefs,
+                    chats: db.chats,
+                    updatedAt: Date.now()
+                };
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...db, ...payload }));
+                } catch (e) {}
+
+                let pushed = false;
+                let lastErrorDetail = '';
+                for (const endpoint of CLOUD_SYNC_ENDPOINTS) {
+                    try {
+                        const isFirebase = endpoint.includes('firebasedatabase.app');
+                        const res = await fetch(endpoint, {
+                            method: isFirebase ? 'PUT' : 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (res && res.ok) {
+                            pushed = true;
+                            break;
+                        }
+                        if (isFirebase && res) {
+                            lastErrorDetail = `Firebase HTTP ${res.status} (vérifier Règles)`;
+                        }
+                    } catch (err) {
+                        if (endpoint.includes('firebasedatabase.app')) {
+                            lastErrorDetail = 'Firebase inaccessible';
+                        }
                     }
                 }
-                if (tabName === 'paddock') {
-                    initZonesMapIfNeeded();
-                    if (zonesMap) zonesMap.invalidateSize();
+
+                if (pushed) {
+                    updateSyncStatusLabel(`🌐 Synchro Firebase + locale (${payload.users.length} compte(s))`, 'text-emerald-400');
+                } else {
+                    const detailSuffix = lastErrorDetail ? ` • ${lastErrorDetail}` : '';
+                    updateSyncStatusLabel(`💾 Sauvegarde locale active (${payload.users.length} compte(s))${detailSuffix}`, 'text-amber-300');
                 }
-            }, 60);
+            } catch (e) {
+                updateSyncStatusLabel('💾 Sauvegarde locale active', 'text-zinc-300');
+            } finally {
+                cloudSyncInFlight = false;
+            }
         }
 
-        // =====================================================================
-        // CARTOGRAPHIE GOOGLE MAPS / SATELLITE / WAZE ZOOM & GÉOLOCALISATION
-        // =====================================================================
-        function createBasemapTileLayer(style) {
-            if (style === 'hybrid') {
-                return L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
-                    maxZoom: 20,
-                    attribution: 'Google Satellite Hybride'
-                });
-            }
-            if (style === 'roadmap') {
-                return L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-                    maxZoom: 20,
-                    attribution: 'Google Maps'
-                });
-            }
-            return L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                maxZoom: 20,
-                attribution: 'ApexTrack Dark'
-            });
-        }
+        async function syncCloudState(showFeedback = false) {
+            if (cloudSyncInFlight) return;
+            const now = Date.now();
+            if (!showFeedback && now - lastCloudPullAt < 2500) return;
+            lastCloudPullAt = now;
 
-        function initAllLeafletMaps() {
-            if (!gpsMap && document.getElementById('gps-map-canvas')) {
-                gpsMap = L.map('gps-map-canvas', {
-                    zoomControl: false,
-                    worldCopyJump: true,
-                    inertia: true
-                }).setView([gpsCurrentPos.lat, gpsCurrentPos.lng], 16);
-                gpsBasemapLayer = createBasemapTileLayer('roadmap').addTo(gpsMap);
+            cloudSyncInFlight = true;
+            try {
+                let pulledRemote = null;
+                let firebaseStatus = '';
+                for (const endpoint of CLOUD_SYNC_ENDPOINTS) {
+                    try {
+                        const res = await fetch(endpoint, { cache: 'no-store' });
+                        const isFirebase = endpoint.includes('firebasedatabase.app');
+                        if (res && res.ok) {
+                            const data = await res.json();
+                            if (data && typeof data === 'object' && (Array.isArray(data.users) || Array.isArray(data.runs) || Array.isArray(data.posts))) {
+                                pulledRemote = data;
+                                if (isFirebase) firebaseStatus = 'OK';
+                                break;
+                            }
+                        } else if (isFirebase && res) {
+                            firebaseStatus = `HTTP ${res.status}`;
+                        }
+                    } catch (err) {
+                        if (endpoint.includes('firebasedatabase.app')) {
+                            firebaseStatus = 'Erreur réseau';
+                        }
+                    }
+                }
 
-                // Permettre à l'utilisateur de déplacer la carte librement sans qu'elle le ramène de force
-                gpsMap.on('dragstart', function () {
-                    gpsUserManualPanLock = true;
-                });
-
-                const carIcon = L.divIcon({
-                    className: '',
-                    html: '<div style="width:26px;height:26px;border-radius:999px;background:#00e5ff;border:3px solid #090a0d;box-shadow:0 0 16px #00e5ff;display:flex;align-items:center;justify-content:center;font-size:13px;">▲</div>',
-                    iconSize: [26, 26],
-                    iconAnchor: [13, 13]
-                });
-                gpsUserMarker = L.marker([gpsCurrentPos.lat, gpsCurrentPos.lng], { icon: carIcon }).addTo(gpsMap);
-                gpsAccuracyCircle = L.circle([gpsCurrentPos.lat, gpsCurrentPos.lng], {
-                    radius: 18,
-                    color: '#00e5ff',
-                    fillColor: '#00e5ff',
-                    fillOpacity: 0.12,
-                    weight: 1
-                }).addTo(gpsMap);
-            }
-
-            if (!liveMap && document.getElementById('live-telemetry-map')) {
-                liveMap = L.map('live-telemetry-map', {
-                    zoomControl: false,
-                    worldCopyJump: true,
-                    inertia: true
-                }).setView([gpsCurrentPos.lat, gpsCurrentPos.lng], 14);
-                liveBasemapLayer = createBasemapTileLayer('hybrid').addTo(liveMap);
-                liveMarkersGroup = L.layerGroup().addTo(liveMap);
-                liveMap.on('click', function (e) {
-                    if (!mapClickDrawMode) return;
-                    captureDraftPoints.push({ lat: e.latlng.lat, lng: e.latlng.lng });
-                    updateCaptureDraftVisuals();
-                });
-            }
-
-            if (!analysisMap && document.getElementById('analysis-map-canvas')) {
-                analysisMap = L.map('analysis-map-canvas', {
-                    zoomControl: false,
-                    worldCopyJump: true,
-                    inertia: true
-                }).setView([43.9702, 7.3788], 14);
-                analysisBasemapLayer = createBasemapTileLayer('hybrid').addTo(analysisMap);
-                analysisSegmentsGroup = L.layerGroup().addTo(analysisMap);
+                if (pulledRemote) {
+                    const hadChanges = mergeRemoteState(pulledRemote);
+                    if (hadChanges && db.currentUser) {
+                        refreshHeaderAndProfileUi();
+                        renderFriendsList();
+                        renderChatMessages();
+                        renderPaddockPosts();
+                        renderLeaderboard();
+                        populateTrackSelectors();
+                    }
+                    updateSyncStatusLabel(`🌐 Synchro Firebase + locale (${db.users.length} compte(s))`, 'text-emerald-400');
+                    if (showFeedback) {
+                        showToast('Synchronisation Firebase et locale terminée !', 'success');
+                    }
+                } else {
+                    const fbInfo = firebaseStatus ? ` • Firebase ${firebaseStatus}` : '';
+                    updateSyncStatusLabel(`💾 Sauvegarde locale active (${db.users.length} compte(s))${fbInfo}`, 'text-amber-300');
+                    if (showFeedback) {
+                        showToast(`Données enregistrées en local${fbInfo} (relais en ligne indisponible).`, 'info');
+                    }
+                }
+            } finally {
+                cloudSyncInFlight = false;
             }
         }
 
