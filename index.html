@@ -1192,6 +1192,8 @@
 
         let cloudSyncInFlight = false;
         let cloudSyncDebounce = null;
+        let lastCloudPullAt = 0;
+
         window.downloadStandaloneHtmlFile = function () {
             try {
                 const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
@@ -1447,33 +1449,99 @@
             el.textContent = text;
         }
 
+        // Fusionne deux listes par identifiant sans écraser les ajouts récents d'autres appareils
+        function mergeById(localArr, remoteArr) {
+            const map = new Map();
+            (Array.isArray(remoteArr) ? remoteArr : []).forEach(item => {
+                if (item && item.id) map.set(item.id, item);
+            });
+            (Array.isArray(localArr) ? localArr : []).forEach(item => {
+                if (!item || !item.id) return;
+                const prev = map.get(item.id);
+                const itemTs = Number(item.updatedAt || 0);
+                const prevTs = Number((prev && prev.updatedAt) || 0);
+                if (!prev || itemTs >= prevTs) {
+                    map.set(item.id, prev ? { ...prev, ...item } : item);
+                } else {
+                    map.set(item.id, { ...item, ...prev });
+                }
+            });
+            return Array.from(map.values());
+        }
+
+        function mergeUsersList(localUsers, remoteUsers) {
+            const map = new Map();
+            (Array.isArray(remoteUsers) ? remoteUsers : []).forEach(u => {
+                if (u && u.email) map.set(u.email.toLowerCase(), { ...u });
+            });
+            (Array.isArray(localUsers) ? localUsers : []).forEach(u => {
+                if (!u || !u.email) return;
+                const key = u.email.toLowerCase();
+                const prev = map.get(key);
+                if (!prev) {
+                    map.set(key, { ...u });
+                } else {
+                    const mergedFriends = mergeById(u.friends, prev.friends);
+                    const mergedCars = mergeById(u.cars, prev.cars);
+                    const uTs = Number(u.updatedAt || 0);
+                    const prevTs = Number(prev.updatedAt || 0);
+                    const base = uTs >= prevTs ? { ...prev, ...u } : { ...u, ...prev };
+                    base.friends = mergedFriends;
+                    base.cars = mergedCars;
+                    map.set(key, base);
+                }
+            });
+            return Array.from(map.values());
+        }
+
+        function mergeChatsMap(localChats, remoteChats) {
+            const result = {};
+            const allKeys = new Set([
+                ...Object.keys(remoteChats || {}),
+                ...Object.keys(localChats || {})
+            ]);
+            allKeys.forEach(key => {
+                const a = Array.isArray(remoteChats && remoteChats[key]) ? remoteChats[key] : [];
+                const b = Array.isArray(localChats && localChats[key]) ? localChats[key] : [];
+                const seen = new Set();
+                const combined = [];
+                [...a, ...b].forEach((m, idx) => {
+                    const sig = m.id || `${m.sender || ''}|${m.text || ''}|${m.time || idx}`;
+                    if (!seen.has(sig)) {
+                        seen.add(sig);
+                        combined.push(m);
+                    }
+                });
+                result[key] = combined;
+            });
+            return result;
+        }
+
         function mergeRemoteState(remote) {
             if (!remote || typeof remote !== 'object') return false;
-            const remoteTs = Number(remote.updatedAt || 0);
-            const localTs = Number(db.updatedAt || 0);
-            if (remoteTs <= localTs && db.users.length > 0) return false;
-
             const activeEmail = db.currentUser ? db.currentUser.email : null;
-            const mergedUsers = Array.isArray(remote.users) && remote.users.length ? remote.users : db.users;
+            const mergedUsers = mergeUsersList(db.users, remote.users);
+            const mergedTracks = mergeById(db.tracks, remote.tracks);
+            const mergedRuns = mergeById(db.runs, remote.runs);
+            const mergedPosts = mergeById(db.posts, remote.posts);
+            const mergedNotifs = mergeById(db.notifications, remote.notifications);
+            const mergedChats = mergeChatsMap(db.chats, remote.chats);
 
             db = {
                 ...db,
                 users: mergedUsers,
-                tracks: Array.isArray(remote.tracks) && remote.tracks.length ? remote.tracks : db.tracks,
-                runs: Array.isArray(remote.runs) ? remote.runs : db.runs,
-                posts: Array.isArray(remote.posts) ? remote.posts : db.posts,
-                notifications: Array.isArray(remote.notifications) ? remote.notifications : db.notifications,
+                tracks: mergedTracks.length ? mergedTracks : db.tracks,
+                runs: mergedRuns,
+                posts: mergedPosts,
+                notifications: mergedNotifs,
                 notifPrefs: remote.notifPrefs || db.notifPrefs,
-                chats: remote.chats && typeof remote.chats === 'object' ? remote.chats : db.chats,
-                updatedAt: remoteTs || Date.now()
+                chats: mergedChats,
+                updatedAt: Math.max(Number(db.updatedAt || 0), Number(remote.updatedAt || 0), Date.now())
             };
 
             if (activeEmail) {
                 const matched = db.users.find(u => u.email.toLowerCase() === activeEmail.toLowerCase());
-                db.currentUser = matched || null;
-            } else if (remote.currentUser && remote.currentUser.email) {
-                const matchedRemote = db.users.find(u => u.email.toLowerCase() === remote.currentUser.email.toLowerCase());
-                db.currentUser = matchedRemote || null;
+                db.currentUser = matched || db.currentUser;
             }
 
             try {
@@ -1486,24 +1554,47 @@
             if (cloudSyncInFlight) return;
             cloudSyncInFlight = true;
             try {
+                // Récupère d'abord l'état distant pour fusionner sans écraser les autres appareils
+                let latestUsers = db.users;
+                let latestTracks = db.tracks;
+                let latestRuns = db.runs;
+                let latestPosts = db.posts;
+                let latestNotifs = db.notifications;
+                let latestChats = db.chats;
+
+                try {
+                    const getRes = await fetch(CLOUD_SYNC_ENDPOINT, { cache: 'no-store' });
+                    if (getRes.ok) {
+                        const remote = await getRes.json();
+                        if (remote && typeof remote === 'object') {
+                            latestUsers = mergeUsersList(db.users, remote.users);
+                            latestTracks = mergeById(db.tracks, remote.tracks);
+                            latestRuns = mergeById(db.runs, remote.runs);
+                            latestPosts = mergeById(db.posts, remote.posts);
+                            latestNotifs = mergeById(db.notifications, remote.notifications);
+                            latestChats = mergeChatsMap(db.chats, remote.chats);
+                        }
+                    }
+                } catch (e) {}
+
                 const payload = {
-                    currentUser: db.currentUser,
-                    users: db.users,
-                    tracks: db.tracks,
-                    runs: db.runs,
-                    posts: db.posts,
-                    notifications: db.notifications,
+                    users: latestUsers,
+                    tracks: latestTracks,
+                    runs: latestRuns,
+                    posts: latestPosts,
+                    notifications: latestNotifs,
                     notifPrefs: db.notifPrefs,
-                    chats: db.chats,
-                    updatedAt: db.updatedAt
+                    chats: latestChats,
+                    updatedAt: Date.now()
                 };
+
                 const res = await fetch(CLOUD_SYNC_ENDPOINT, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
                 if (res.ok) {
-                    updateSyncStatusLabel('☁️ Synchronisé sur tous vos appareils', 'text-emerald-400');
+                    updateSyncStatusLabel(`☁️ Temps réel actif (${latestUsers.length} compte(s))`, 'text-emerald-400');
                 } else {
                     updateSyncStatusLabel('💾 Sauvegardé en local (réseau indisponible)', 'text-amber-300');
                 }
@@ -1516,6 +1607,10 @@
 
         async function syncCloudState(showFeedback = false) {
             if (cloudSyncInFlight) return;
+            const now = Date.now();
+            if (!showFeedback && now - lastCloudPullAt < 2500) return;
+            lastCloudPullAt = now;
+
             cloudSyncInFlight = true;
             try {
                 const res = await fetch(CLOUD_SYNC_ENDPOINT, { cache: 'no-store' });
@@ -1531,8 +1626,8 @@
                         renderFriendsList();
                         renderNotificationsList();
                     }
-                    updateSyncStatusLabel('☁️ Profils et données synchronisés entre appareils', 'text-emerald-400');
-                    if (showFeedback) showToast('Données synchronisées entre appareils !', 'success');
+                    updateSyncStatusLabel(`☁️ Temps réel actif (${db.users.length} compte(s))`, 'text-emerald-400');
+                    if (showFeedback) showToast('Données synchronisées entre tous les appareils !', 'success');
                 } else if (showFeedback) {
                     showToast('Sauvegarde locale active sur cet appareil.', 'info');
                 }
@@ -1545,8 +1640,8 @@
 
         function persistDatabase(syncCloud = true) {
             db.updatedAt = Date.now();
-            // Garder la liste users synchronisée avec currentUser
             if (db.currentUser) {
+                db.currentUser.updatedAt = Date.now();
                 const idx = db.users.findIndex(u => u.id === db.currentUser.id || u.email.toLowerCase() === db.currentUser.email.toLowerCase());
                 if (idx >= 0) {
                     db.users[idx] = { ...db.currentUser };
@@ -1563,7 +1658,7 @@
                 clearTimeout(cloudSyncDebounce);
                 cloudSyncDebounce = setTimeout(() => {
                     pushStateToCloud();
-                }, 400);
+                }, 250);
             }
         }
 
@@ -1750,7 +1845,7 @@
 
         function createNewPilotAccount(pseudo, email, password) {
             const newUser = {
-                id: 'user-' + Date.now(),
+                id: 'user-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
                 pseudo: pseudo || 'Pilote_Apex',
                 email,
                 password,
@@ -1762,7 +1857,8 @@
                 avatarPhoto: null,
                 activeCarId: null,
                 cars: [],
-                friends: []
+                friends: [],
+                updatedAt: Date.now()
             };
             db.users.push(newUser);
             return newUser;
@@ -2339,7 +2435,7 @@
             const fullPoints = generateRealisticTelemetryPoints(trk.points, totalMs);
 
             const newRun = {
-                id: 'run-' + Date.now(),
+                id: 'run-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
                 userId: db.currentUser.id,
                 userPseudo: db.currentUser.pseudo,
                 carName: activeCar ? activeCar.name : 'Véhicule Pilote',
@@ -2351,7 +2447,8 @@
                 distanceKm: trk.distanceKm,
                 sectorsMs: [Math.round(totalMs * 0.32), Math.round(totalMs * 0.35), Math.round(totalMs * 0.33)],
                 points: fullPoints,
-                createdAt: 'À l’instant'
+                createdAt: 'À l’instant',
+                updatedAt: Date.now()
             };
 
             db.runs.unshift(newRun);
@@ -2403,7 +2500,6 @@
                 ? 'py-2.5 px-3 rounded-xl bg-amber-400 text-zinc-950 font-extrabold text-xs transition'
                 : 'py-2.5 px-3 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-amber-300 font-bold text-xs transition';
             if (liveMap) {
-                // Désactiver temporairement le glisser-déposer quand on trace à la main sur mobile/PC, ou le garder actif
                 if (mapClickDrawMode) {
                     showToast('Mode tracé à la main actif : touchez ou cliquez sur la carte pour placer vos points !', 'info');
                 } else {
@@ -2459,12 +2555,13 @@
             }
 
             const newTrack = {
-                id: 'trk-' + Date.now(),
+                id: 'trk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
                 name: nameInput || `${type} Perso (${totalKm.toFixed(1)} km)`,
                 type,
                 sectorsCount,
                 distanceKm: Math.max(0.8, Number(totalKm.toFixed(2))),
-                points: [...captureDraftPoints]
+                points: [...captureDraftPoints],
+                updatedAt: Date.now()
             };
 
             db.tracks.unshift(newTrack);
@@ -2489,8 +2586,7 @@
                     const t = s / subdivisions;
                     const lat = a.lat + (b.lat - a.lat) * t;
                     const lng = a.lng + (b.lng - a.lng) * t;
-                    // Ralentissement réaliste à l'approche des sommets (virages)
-                    const cornerFactor = Math.abs(t - 0.5) * 2; // 0 au virage, 1 en ligne droite
+                    const cornerFactor = Math.abs(t - 0.5) * 2;
                     const speed = Math.round(58 + cornerFactor * 95 + (i % 2) * 14);
                     result.push({ lat, lng, speed });
                 }
@@ -2503,7 +2599,6 @@
             if (!run) return;
             activeAnalyzedRunId = run.id;
 
-            // Cartes de synthèse
             const cardsEl = document.getElementById('analysis-summary-cards');
             cardsEl.innerHTML = `
                 <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3">
@@ -2524,7 +2619,6 @@
                 </div>
             `;
 
-            // Détection des virages (minima locaux de vitesse)
             const corners = [];
             for (let i = 2; i < run.points.length - 2; i++) {
                 const prev = run.points[i - 1].speed;
@@ -2543,7 +2637,6 @@
                 }
             }
 
-            // Dessin tracé thermique sur carte
             if (analysisMap && analysisSegmentsGroup) {
                 analysisSegmentsGroup.clearLayers();
                 for (let i = 1; i < run.points.length; i++) {
@@ -2565,7 +2658,6 @@
                 analysisMap.fitBounds(bounds, { padding: [25, 25] });
             }
 
-            // Liste détaillée des virages
             const listEl = document.getElementById('analysis-corners-list');
             listEl.innerHTML = corners.slice(0, 6).map(c => `
                 <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between text-xs">
@@ -2791,13 +2883,13 @@
             if (editId) {
                 const car = db.currentUser.cars.find(c => c.id === editId);
                 if (car) {
-                    Object.assign(car, { name, year, hp, torque, weight, zero100, drivetrain, mods });
+                    Object.assign(car, { name, year, hp, torque, weight, zero100, drivetrain, mods, updatedAt: Date.now() });
                     if (pendingVehiclePhotoData) car.photo = pendingVehiclePhotoData;
                 }
                 showToast('Véhicule mis à jour !', 'success');
             } else {
                 const newCar = {
-                    id: 'car-' + Date.now(),
+                    id: 'car-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
                     name,
                     year,
                     hp,
@@ -2806,14 +2898,15 @@
                     zero100,
                     drivetrain,
                     mods,
-                    photo: pendingVehiclePhotoData || `https://placehold.co/640x360/12151d/00e5ff?text=${encodeURIComponent(name)}`
+                    photo: pendingVehiclePhotoData || `https://placehold.co/640x360/12151d/00e5ff?text=${encodeURIComponent(name)}`,
+                    updatedAt: Date.now()
                 };
                 db.currentUser.cars.push(newCar);
                 db.currentUser.activeCarId = newCar.id;
 
                 if (shareAuto) {
                     db.posts.unshift({
-                        id: 'post-' + Date.now(),
+                        id: 'post-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
                         authorId: db.currentUser.id,
                         authorPseudo: db.currentUser.pseudo,
                         authorAvatarStyle: db.currentUser.avatarStyle,
@@ -2827,7 +2920,8 @@
                         photo: newCar.photo,
                         likes: 1,
                         liked: true,
-                        timeAgo: 'À l’instant'
+                        timeAgo: 'À l’instant',
+                        updatedAt: Date.now()
                     });
                 }
                 showToast(`${name} ajouté au Garage !`, 'success');
@@ -2885,10 +2979,12 @@
             const list = document.getElementById('paddock-posts-list');
             if (!list || !db.currentUser) return;
             const friendIds = new Set([db.currentUser.id, ...(db.currentUser.friends || []).map(f => f.id)]);
-            const filtered = db.posts.filter(p => {
-                if (feedVisibilityFilter === 'friends') return friendIds.has(p.authorId);
-                return p.visibility === 'world' || friendIds.has(p.authorId);
-            });
+            const filtered = db.posts
+                .filter(p => {
+                    if (feedVisibilityFilter === 'friends') return friendIds.has(p.authorId);
+                    return p.visibility === 'world' || friendIds.has(p.authorId);
+                })
+                .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
 
             list.innerHTML = filtered.map(post => `
                 <article class="bg-carbon-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-lg">
@@ -2927,6 +3023,7 @@
             if (!post) return;
             post.liked = !post.liked;
             post.likes += post.liked ? 1 : -1;
+            post.updatedAt = Date.now();
             persistDatabase();
             renderPaddockPosts();
         }
@@ -2957,7 +3054,7 @@
             if (shareContextType === 'run') {
                 const run = db.runs.find(r => r.id === activeAnalyzedRunId) || db.runs[0];
                 db.posts.unshift({
-                    id: 'post-' + Date.now(),
+                    id: 'post-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
                     authorId: db.currentUser.id,
                     authorPseudo: db.currentUser.pseudo,
                     authorAvatarStyle: db.currentUser.avatarStyle,
@@ -2971,11 +3068,12 @@
                     photo: car ? car.photo : 'https://placehold.co/720x400/12151d/00e5ff?text=Chrono+ApexTrack',
                     likes: 1,
                     liked: true,
-                    timeAgo: 'À l’instant'
+                    timeAgo: 'À l’instant',
+                    updatedAt: Date.now()
                 });
             } else {
                 db.posts.unshift({
-                    id: 'post-' + Date.now(),
+                    id: 'post-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
                     authorId: db.currentUser.id,
                     authorPseudo: db.currentUser.pseudo,
                     authorAvatarStyle: db.currentUser.avatarStyle,
@@ -2989,7 +3087,8 @@
                     photo: car ? car.photo : 'https://placehold.co/720x400/12151d/ff7a00?text=Garage+ApexTrack',
                     likes: 1,
                     liked: true,
-                    timeAgo: 'À l’instant'
+                    timeAgo: 'À l’instant',
+                    updatedAt: Date.now()
                 });
             }
 
@@ -3073,8 +3172,12 @@
         }
 
         // =====================================================================
-        // AMIS, MESSAGERIE PRIVÉE & NOTIFICATIONS CLIQUABLES
+        // AMIS (RELIÉS ENTRE VRAIS COMPTES), MESSAGERIE PRIVÉE & NOTIFICATIONS
         // =====================================================================
+        function getChatThreadKey(userIdA, userIdB) {
+            return [String(userIdA), String(userIdB)].sort().join('__');
+        }
+
         function copyMyFriendCode() {
             const code = db.currentUser ? db.currentUser.code : 'APEX-7492';
             const ta = document.createElement('textarea');
@@ -3086,27 +3189,83 @@
             showToast(`Code pilote ${code} copié !`, 'success');
         }
 
-        function addFriendByQuery() {
+        async function addFriendByQuery() {
+            await syncCloudState(false);
             const input = document.getElementById('friend-search-input');
             const val = input.value.trim();
-            if (!val) return;
-            const newFriend = {
-                id: 'fr-' + Date.now(),
-                pseudo: val.includes('@') ? val.split('@')[0] : val,
-                email: val.includes('@') ? val : `${val.toLowerCase()}@apextrack.fr`,
-                code: 'APEX-' + Math.floor(1000 + Math.random() * 9000),
-                car: 'BMW M2 Compétition',
-                avatarStyle: 'fantasy',
-                avatarAccent: '#ffc400'
+            if (!val || !db.currentUser) return;
+
+            const normalized = val.toLowerCase();
+            const targetAccount = db.users.find(u =>
+                u.id !== db.currentUser.id && (
+                    u.email.toLowerCase() === normalized ||
+                    u.pseudo.toLowerCase() === normalized ||
+                    (u.code && u.code.toLowerCase() === normalized)
+                )
+            );
+
+            if (!targetAccount) {
+                showToast('Aucun compte pilote trouvé avec cet email, pseudo ou code APEX. Vérifiez que l’ami s’est bien inscrit et synchronisé.', 'warning');
+                return;
+            }
+
+            const alreadyFriend = (db.currentUser.friends || []).some(f => f.id === targetAccount.id || f.email.toLowerCase() === targetAccount.email.toLowerCase());
+            if (alreadyFriend) {
+                showToast(`${targetAccount.pseudo} est déjà dans vos amis !`, 'info');
+                return;
+            }
+
+            const targetCar = targetAccount.cars && targetAccount.cars[0] ? targetAccount.cars[0].name : 'Véhicule Pilote';
+            const myCar = getActiveUserCar() ? getActiveUserCar().name : 'Véhicule Pilote';
+
+            const friendEntryForMe = {
+                id: targetAccount.id,
+                pseudo: targetAccount.pseudo,
+                email: targetAccount.email,
+                code: targetAccount.code,
+                car: targetCar,
+                avatarStyle: targetAccount.avatarStyle || 'helmet',
+                avatarAccent: targetAccount.avatarAccent || '#00e5ff',
+                updatedAt: Date.now()
             };
-            db.currentUser.friends.push(newFriend);
-            db.chats[newFriend.id] = [
-                { sender: 'them', text: `Salut ${db.currentUser.pseudo} ! Merci pour l'ajout sur ApexTrack.`, time: 'Maintenant' }
-            ];
+
+            const friendEntryForTarget = {
+                id: db.currentUser.id,
+                pseudo: db.currentUser.pseudo,
+                email: db.currentUser.email,
+                code: db.currentUser.code,
+                car: myCar,
+                avatarStyle: db.currentUser.avatarStyle || 'helmet',
+                avatarAccent: db.currentUser.avatarAccent || '#00e5ff',
+                updatedAt: Date.now()
+            };
+
+            db.currentUser.friends.push(friendEntryForMe);
+            targetAccount.friends = Array.isArray(targetAccount.friends) ? targetAccount.friends : [];
+            const reverseExists = targetAccount.friends.some(f => f.id === db.currentUser.id || f.email.toLowerCase() === db.currentUser.email.toLowerCase());
+            if (!reverseExists) {
+                targetAccount.friends.push(friendEntryForTarget);
+            }
+            targetAccount.updatedAt = Date.now();
+
+            const threadKey = getChatThreadKey(db.currentUser.id, targetAccount.id);
+            if (!db.chats[threadKey]) {
+                db.chats[threadKey] = [
+                    {
+                        id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                        senderId: db.currentUser.id,
+                        senderPseudo: db.currentUser.pseudo,
+                        text: `Connexion établie entre ${db.currentUser.pseudo} et ${targetAccount.pseudo} !`,
+                        time: 'Maintenant'
+                    }
+                ];
+            }
+
             input.value = '';
-            persistDatabase();
+            persistDatabase(true);
             renderFriendsList();
-            showToast(`${newFriend.pseudo} ajouté à vos amis !`, 'success');
+            renderPaddockPosts();
+            showToast(`${targetAccount.pseudo} et ${db.currentUser.pseudo} sont maintenant reliés !`, 'success');
         }
 
         function switchFriendsSubTab(sub) {
@@ -3125,26 +3284,32 @@
             const friends = (db.currentUser && db.currentUser.friends) || [];
             document.getElementById('friends-count-badge').textContent = friends.length;
 
-            document.getElementById('friends-list-container').innerHTML = friends.map(f => `
-                <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl overflow-hidden bg-carbon-900 flex items-center justify-center">
-                            ${buildAvatarSvg(f.avatarStyle, f.avatarAccent)}
+            if (!friends.length) {
+                document.getElementById('friends-list-container').innerHTML = `<div class="bg-carbon-950 border border-dashed border-zinc-800 rounded-2xl p-6 text-center text-xs text-zinc-400">Aucun ami relié pour l’instant. Inscrivez un second compte sur un autre appareil ou onglet, puis ajoutez-le par son email, son pseudo ou son code APEX.</div>`;
+            } else {
+                document.getElementById('friends-list-container').innerHTML = friends.map(f => `
+                    <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl overflow-hidden bg-carbon-900 flex items-center justify-center">
+                                ${buildAvatarSvg(f.avatarStyle, f.avatarAccent)}
+                            </div>
+                            <div>
+                                <div class="font-extrabold text-white">${f.pseudo} <span class="text-[10px] text-zinc-500 font-mono-tabular">${f.code}</span></div>
+                                <div class="text-[11px] text-zinc-400">🏎️ ${f.car}</div>
+                            </div>
                         </div>
-                        <div>
-                            <div class="font-extrabold text-white">${f.pseudo} <span class="text-[10px] text-zinc-500 font-mono-tabular">${f.code}</span></div>
-                            <div class="text-[11px] text-zinc-400">🏎️ ${f.car}</div>
-                        </div>
+                        <button type="button" onclick="openChatWithFriend('${f.id}')" class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold">
+                            💬 Message
+                        </button>
                     </div>
-                    <button type="button" onclick="openChatWithFriend('${f.id}')" class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold">
-                        💬 Message
-                    </button>
-                </div>
-            `).join('');
+                `).join('');
+            }
 
             const chatSel = document.getElementById('chat-friend-select');
             if (chatSel) {
+                const prevVal = chatSel.value;
                 chatSel.innerHTML = friends.map(f => `<option value="${f.id}">${f.pseudo}</option>`).join('');
+                if (prevVal && friends.some(f => f.id === prevVal)) chatSel.value = prevVal;
             }
         }
 
@@ -3158,39 +3323,49 @@
         function renderChatMessages() {
             const sel = document.getElementById('chat-friend-select');
             const box = document.getElementById('chat-messages-box');
-            if (!sel || !box) return;
+            if (!sel || !box || !db.currentUser) return;
             const fid = sel.value;
-            const msgs = db.chats[fid] || [];
-            box.innerHTML = msgs.map(m => `
-                <div class="flex ${m.sender === 'me' ? 'justify-end' : 'justify-start'}">
-                    <div class="max-w-[80%] px-3 py-2 rounded-2xl text-xs ${m.sender === 'me' ? 'bg-cyan-500 text-zinc-950 font-semibold' : 'bg-carbon-850 text-zinc-200'}">
-                        <div>${m.text}</div>
-                        <div class="text-[9px] opacity-70 mt-0.5 text-right">${m.time}</div>
+            if (!fid) {
+                box.innerHTML = `<div class="text-xs text-zinc-400 text-center py-8">Ajoutez un ami pour démarrer une discussion privée.</div>`;
+                return;
+            }
+            const threadKey = getChatThreadKey(db.currentUser.id, fid);
+            const msgs = db.chats[threadKey] || db.chats[fid] || [];
+            box.innerHTML = msgs.map(m => {
+                const isMe = m.senderId === db.currentUser.id || m.sender === 'me';
+                return `
+                    <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-[80%] px-3 py-2 rounded-2xl text-xs ${isMe ? 'bg-cyan-500 text-zinc-950 font-semibold' : 'bg-carbon-850 text-zinc-200'}">
+                            <div>${m.text}</div>
+                            <div class="text-[9px] opacity-70 mt-0.5 text-right">${m.senderPseudo ? m.senderPseudo + ' • ' : ''}${m.time}</div>
+                        </div>
                     </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
             box.scrollTop = box.scrollHeight;
         }
 
-        function sendDirectMessage(e) {
+        async function sendDirectMessage(e) {
             e.preventDefault();
             const sel = document.getElementById('chat-friend-select');
             const input = document.getElementById('chat-message-input');
             const fid = sel.value;
             const text = input.value.trim();
-            if (!fid || !text) return;
+            if (!fid || !text || !db.currentUser) return;
 
-            if (!db.chats[fid]) db.chats[fid] = [];
-            db.chats[fid].push({ sender: 'me', text, time: 'Maintenant' });
+            const threadKey = getChatThreadKey(db.currentUser.id, fid);
+            if (!db.chats[threadKey]) db.chats[threadKey] = [];
+            db.chats[threadKey].push({
+                id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                senderId: db.currentUser.id,
+                senderPseudo: db.currentUser.pseudo,
+                text,
+                time: new Date().toTimeString().slice(0, 5)
+            });
             input.value = '';
-            persistDatabase();
+            persistDatabase(true);
             renderChatMessages();
-
-            setTimeout(() => {
-                db.chats[fid].push({ sender: 'them', text: 'Bien reçu ! On se retrouve au paddock.', time: 'Maintenant' });
-                persistDatabase();
-                renderChatMessages();
-            }, 900);
+            await pushStateToCloud();
         }
 
         // Notifications cliquables
@@ -3453,7 +3628,12 @@
             syncCloudState(false);
             setInterval(() => {
                 if (db.currentUser) syncCloudState(false);
-            }, 25000);
+            }, 6000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && db.currentUser) {
+                    syncCloudState(false);
+                }
+            });
             const cb = document.getElementById('safety-agree-checkbox');
             if (cb) {
                 cb.addEventListener('change', syncSafetyButtonState);
