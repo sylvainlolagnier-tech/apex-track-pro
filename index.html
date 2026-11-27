@@ -306,12 +306,6 @@
                     ⚠️
                 </button>
 
-                <!-- Mode Bêta iPhone 16 Pro -->
-                <button type="button" onclick="openIphoneBetaModal()" class="px-2.5 py-1.5 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700/80 text-zinc-200 text-[11px] font-bold flex items-center gap-1 transition">
-                    <span>📱</span>
-                    <span class="hidden sm:inline">Bêta 16 Pro</span>
-                </button>
-
                 <!-- Cloche Notifications (Amis uniquement) -->
                 <button type="button" onclick="toggleNotificationsDrawer()" class="relative p-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700/80 text-zinc-200 transition" title="Notifications amis">
                     <span class="text-sm">🔔</span>
@@ -342,7 +336,6 @@
                 <button type="button" onclick="toggleNotificationsDrawer()" class="w-8 h-8 rounded-xl bg-carbon-800 text-zinc-300 hover:text-white font-bold">✕</button>
             </div>
 
-            <!-- Réglages anti-spam notifications -->
             <div class="p-3 bg-carbon-950 border-b border-zinc-800/80 space-y-2 text-xs">
                 <div class="flex items-center justify-between">
                     <span class="font-bold text-zinc-300">Filtres anti-spam (Amis uniquement)</span>
@@ -368,7 +361,6 @@
                 </div>
             </div>
 
-            <!-- Liste des notifications cliquables -->
             <div id="notifications-list" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
         </div>
     </div>
@@ -378,11 +370,8 @@
     <!-- ===================================================================== -->
     <main class="max-w-6xl mx-auto px-3 sm:px-5 pt-4 space-y-5">
 
-        <!-- ================================================================= -->
-        <!-- ONGLET 1 : GPS ROUTIER (FAÇON GOOGLE MAPS / WAZE)                 -->
-        <!-- ================================================================= -->
+        <!-- ONGLET 1 : GPS ROUTIER -->
         <section id="view-gps" class="space-y-4">
-            <!-- Barre de recherche façon Google Maps -->
             <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-3.5 sm:p-4 shadow-xl space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
@@ -399,34 +388,29 @@
                     </div>
                 </div>
 
-                <!-- Champ de recherche d'adresse / destination -->
                 <div class="relative">
                     <div class="flex items-center gap-2 bg-carbon-950 border border-zinc-700 focus-within:border-apex-cyan rounded-2xl px-3.5 py-2.5">
                         <span class="text-zinc-400">🔍</span>
-                        <input id="gps-search-input" type="text" oninput="handleGpsSearchInput(this.value)" placeholder="Rechercher une adresse, un col, un circuit (ex: Circuit du Luc, Col du Turini, Lyon...)" class="w-full bg-transparent text-sm text-white placeholder-zinc-500 outline-none">
+                        <input id="gps-search-input" type="text" oninput="handleGpsSearchInput(this.value)" placeholder="Rechercher une adresse, un col, un circuit..." class="w-full bg-transparent text-sm text-white placeholder-zinc-500 outline-none">
                         <button type="button" onclick="clearGpsSearch()" class="text-xs text-zinc-500 hover:text-white px-1">✕</button>
                     </div>
-                    <!-- Suggestions d'autocomplétion -->
                     <div id="gps-search-results" class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 bg-carbon-900 border border-zinc-700 rounded-2xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto"></div>
                 </div>
 
-                <!-- Destinations rapides intégrées -->
                 <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
                     <span class="text-[10px] font-bold uppercase text-zinc-500 shrink-0">Rapide :</span>
                     <button type="button" onclick="selectPresetDestination('Circuit Paul Ricard, Le Castellet', 43.2506, 5.7917)" class="px-2.5 py-1 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-800 text-[11px] text-zinc-200 font-semibold shrink-0">🏁 Paul Ricard</button>
                     <button type="button" onclick="selectPresetDestination('Spéciale Col du Turini', 43.9772, 7.3917)" class="px-2.5 py-1 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-800 text-[11px] text-zinc-200 font-semibold shrink-0">⛰️ Col du Turini</button>
-                    <button type="button" onclick="selectPresetDestination('Circuit de Lédenon', 43.9219, 4.5067)" class="px-2.5 py-1 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-800 text-[11px] text-zinc-200 font-semibold shrink-0">🏁 Lédenon</button>
                     <button type="button" onclick="selectPresetDestination('Spéciale Saint-Agrève — Lalouvesc', 45.0114, 4.3961)" class="px-2.5 py-1 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-800 text-[11px] text-zinc-200 font-semibold shrink-0">🌲 Ardèche Rallye</button>
                 </div>
 
-                <!-- Bandeau de guidage Turn-by-Turn actif -->
                 <div id="gps-turn-banner" class="hidden bg-gradient-to-r from-emerald-950/90 to-cyan-950/90 border border-emerald-500/40 rounded-2xl p-3 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
                         <div id="gps-turn-icon" class="w-11 h-11 rounded-2xl bg-emerald-500 text-zinc-950 font-black text-xl flex items-center justify-center shrink-0">↱</div>
                         <div class="min-w-0">
-                            <div id="gps-turn-distance" class="text-xs font-black text-emerald-300 font-mono-tabular">Dans 350 m</div>
-                            <div id="gps-turn-instruction" class="text-sm font-extrabold text-white truncate">Suivre la route principale vers destination</div>
-                            <div id="gps-route-eta" class="text-[11px] text-zinc-300 font-mono-tabular">Distance : -- km • Arrivée : --:--</div>
+                            <div id="gps-turn-distance" class="text-xs font-black text-emerald-300 font-mono-tabular">Dans 300 m</div>
+                            <div id="gps-turn-instruction" class="text-sm font-extrabold text-white truncate">Suivre la route principale</div>
+                            <div id="gps-route-eta" class="text-[11px] text-zinc-300 font-mono-tabular">Distance : -- km</div>
                         </div>
                     </div>
                     <div class="flex flex-col gap-1 shrink-0">
@@ -436,30 +420,22 @@
                 </div>
             </div>
 
-            <!-- Carte GPS Interactive avec Vue Rapprochée type Waze / Google Maps -->
             <div class="relative bg-carbon-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl">
-                <!-- Barre flottante de contrôles carte (Calques Google + Zoom Waze) -->
                 <div class="p-2.5 bg-carbon-950/95 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
-                    <!-- Sélecteur de calque Google Maps -->
                     <div class="flex items-center gap-1 bg-carbon-900 p-1 rounded-xl border border-zinc-800 text-[11px]">
                         <button type="button" onclick="setMapBasemap('gps', 'roadmap')" id="gps-layer-roadmap" class="px-2.5 py-1 rounded-lg bg-cyan-500 text-zinc-950 font-extrabold transition">Google Plan</button>
                         <button type="button" onclick="setMapBasemap('gps', 'hybrid')" id="gps-layer-hybrid" class="px-2.5 py-1 rounded-lg text-zinc-300 hover:text-white font-bold transition">Satellite</button>
                         <button type="button" onclick="setMapBasemap('gps', 'dark')" id="gps-layer-dark" class="px-2.5 py-1 rounded-lg text-zinc-300 hover:text-white font-bold transition">Nuit</button>
                     </div>
-
-                    <!-- Sélecteur de Vue Rapprochée type Waze / Intersections -->
                     <div class="flex items-center gap-1 bg-carbon-900 p-1 rounded-xl border border-zinc-800 text-[11px]">
-                        <button type="button" onclick="setGpsCameraMode('waze')" id="cam-mode-waze" class="px-2.5 py-1 rounded-lg bg-amber-400 text-zinc-950 font-extrabold transition" title="Zoom rapproché pour bien voir les intersections">🔍 Intersections (Waze)</button>
+                        <button type="button" onclick="setGpsCameraMode('waze')" id="cam-mode-waze" class="px-2.5 py-1 rounded-lg bg-amber-400 text-zinc-950 font-extrabold transition">🔍 Waze</button>
                         <button type="button" onclick="setGpsCameraMode('follow')" id="cam-mode-follow" class="px-2.5 py-1 rounded-lg text-zinc-300 hover:text-white font-bold transition">Suivi</button>
                         <button type="button" onclick="setGpsCameraMode('overview')" id="cam-mode-overview" class="px-2.5 py-1 rounded-lg text-zinc-300 hover:text-white font-bold transition">Global</button>
                     </div>
                 </div>
 
-                <!-- Conteneur Carte -->
-                <div class="relative h-[360px] sm:h-[430px] w-full">
+                <div class="relative h-[340px] sm:h-[400px] w-full">
                     <div id="gps-map-canvas" class="w-full h-full z-10"></div>
-
-                    <!-- Compteur de vitesse instantanée en bas à gauche (style Waze) -->
                     <div class="absolute bottom-3 left-3 z-20 bg-carbon-950/90 backdrop-blur-md border border-zinc-700/90 rounded-2xl px-3.5 py-2 shadow-xl flex items-center gap-3">
                         <div>
                             <div id="gps-live-speed" class="text-2xl font-black text-white font-mono-tabular leading-none">0</div>
@@ -468,681 +444,421 @@
                         <div class="h-7 w-px bg-zinc-800"></div>
                         <div class="text-[11px]">
                             <div class="text-zinc-400">Précision</div>
-                            <div id="gps-accuracy-val" class="font-mono-tabular font-bold text-emerald-400">± 5 m</div>
+                            <div id="gps-accuracy-val" class="font-bold text-cyan-300 font-mono-tabular">-- m</div>
                         </div>
                     </div>
-
-                    <!-- Boutons Zoom + / - et Recentrage à droite -->
                     <div class="absolute bottom-3 right-3 z-20 flex flex-col gap-1.5">
-                        <button type="button" onclick="adjustGpsZoom(1)" class="w-10 h-10 rounded-xl bg-carbon-950/90 hover:bg-carbon-800 border border-zinc-700 text-white font-black text-lg shadow-lg">+</button>
-                        <button type="button" onclick="adjustGpsZoom(-1)" class="w-10 h-10 rounded-xl bg-carbon-950/90 hover:bg-carbon-800 border border-zinc-700 text-white font-black text-lg shadow-lg">−</button>
-                        <button type="button" onclick="recenterGpsMap()" title="Recentrer sur ma position" class="w-10 h-10 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-black text-sm shadow-lg">🎯</button>
+                        <button type="button" onclick="adjustGpsZoom(1)" class="w-9 h-9 rounded-xl bg-carbon-950/90 border border-zinc-700 text-white font-black shadow-lg">+</button>
+                        <button type="button" onclick="adjustGpsZoom(-1)" class="w-9 h-9 rounded-xl bg-carbon-950/90 border border-zinc-700 text-white font-black shadow-lg">−</button>
+                        <button type="button" onclick="recenterGpsMap()" class="w-9 h-9 rounded-xl bg-cyan-500 text-zinc-950 font-black shadow-lg" title="Recentrer">🎯</button>
                     </div>
                 </div>
 
-                <!-- Barre d'actions simulation trajet routier -->
-                <div class="p-3 bg-carbon-950 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span class="text-zinc-400">Tester le guidage routier sans bouger :</span>
-                    <div class="flex items-center gap-2">
-                        <button type="button" id="btn-sim-road-nav" onclick="toggleRoadNavigationSimulation()" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-extrabold transition">
-                            ▶ Simuler le guidage GPS
-                        </button>
-                        <button type="button" onclick="switchMainTab('telemetry')" class="px-3.5 py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-zinc-200 font-bold transition">
-                            🏁 Passer en Chrono / Reco Tracé
-                        </button>
-                    </div>
+                <div class="p-3 bg-carbon-950/90 border-t border-zinc-800 flex items-center justify-between gap-2">
+                    <button type="button" id="btn-sim-road-nav" onclick="toggleRoadNavigationSimulation()" class="px-3.5 py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-xs font-bold text-cyan-300">
+                        ▶ Simuler le guidage GPS
+                    </button>
+                    <span class="text-[11px] text-zinc-400">Glissez librement sur la carte pour explorer</span>
                 </div>
             </div>
         </section>
 
-        <!-- ================================================================= -->
-        <!-- ONGLET 2 : CHRONO PISTE/RALLYE & CAPTURE/DÉCOUPE DE TRACÉS        -->
-        <!-- ================================================================= -->
+        <!-- ONGLET 2 : CHRONO & CAPTURE DE TRACÉS -->
         <section id="view-telemetry" class="hidden space-y-4">
-            <!-- Sélecteur de sous-mode : Chronomètre vs Enregistrer un Tracé & Portions -->
-            <div class="grid grid-cols-2 gap-2 p-1.5 bg-carbon-900 border border-zinc-800 rounded-2xl">
-                <button type="button" id="subtab-chrono-btn" onclick="switchTelemetrySubMode('chrono')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-apex-red to-apex-orange text-white font-extrabold text-xs transition">
-                    ⏱️ Chrono Circuit / Spéciale
-                </button>
-                <button type="button" id="subtab-capture-btn" onclick="switchTelemetrySubMode('capture')" class="py-2.5 px-3 rounded-xl text-zinc-400 hover:text-white font-extrabold text-xs transition">
-                    ✍️ Enregistrer Tracé & Portions
-                </button>
-            </div>
+            <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-4 space-y-4 shadow-xl">
+                <div class="grid grid-cols-2 gap-2 p-1 bg-carbon-950 rounded-2xl border border-zinc-800">
+                    <button type="button" id="subtab-chrono-btn" onclick="switchTelemetrySubMode('chrono')" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-apex-red to-apex-orange text-white font-extrabold text-xs transition">⏱️ Chrono & Portions</button>
+                    <button type="button" id="subtab-capture-btn" onclick="switchTelemetrySubMode('capture')" class="py-2.5 px-3 rounded-xl text-zinc-400 hover:text-white font-extrabold text-xs transition">🗺️ Créer / Découper Tracé</button>
+                </div>
 
-            <!-- SOUS-VUE A : CHRONOMÈTRE TÉLÉMÉTRIE -->
-            <div id="telemetry-chrono-panel" class="space-y-4">
-                <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-4">
+                <div id="telemetry-chrono-panel" class="space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-apex-orange">Télémétrie Piste / Spéciale Fermée</div>
-                            <h2 class="text-lg font-black text-white">Chronomètre GPS Haute Précision</h2>
-                        </div>
-                        <select id="telemetry-track-select" onchange="onSelectTelemetryTrack(this.value)" class="px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-xs font-bold text-white outline-none max-w-[230px]"></select>
+                        <span id="chrono-mode-badge" class="px-2.5 py-1 rounded-xl bg-carbon-950 border border-zinc-800 text-[11px] font-extrabold text-amber-300">PRÊT POUR CHRONO</span>
+                        <select id="telemetry-track-select" onchange="onSelectTelemetryTrack(this.value)" class="px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-xs font-bold text-white outline-none"></select>
                     </div>
 
-                    <!-- Affichage Chrono principal -->
-                    <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-4 text-center space-y-2">
-                        <div class="text-[11px] font-bold uppercase tracking-widest text-zinc-400" id="chrono-mode-badge">PRÊT AU DÉPART</div>
-                        <div id="chrono-main-display" class="text-4xl sm:text-5xl font-black text-white font-mono-tabular tracking-tight">00:00.000</div>
-                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-zinc-800/80 text-xs">
-                            <div>
-                                <div class="text-[10px] text-zinc-500 uppercase">Vitesse</div>
-                                <div id="chrono-speed-val" class="font-mono-tabular font-extrabold text-cyan-400 text-base">0 km/h</div>
+                    <div class="bg-carbon-950 border border-zinc-800 rounded-3xl p-5 text-center space-y-3">
+                        <div id="chrono-main-display" class="text-4xl sm:text-5xl font-black font-mono-tabular text-white tracking-tight">00:00.000</div>
+                        <div class="grid grid-cols-3 gap-2 max-w-md mx-auto text-xs font-mono-tabular">
+                            <div class="bg-carbon-900 p-2 rounded-xl border border-zinc-800">
+                                <div class="text-[9px] text-zinc-500">VITESSE</div>
+                                <div id="chrono-speed-val" class="font-bold text-cyan-300">0 km/h</div>
                             </div>
-                            <div>
-                                <div class="text-[10px] text-zinc-500 uppercase">V-Max</div>
-                                <div id="chrono-vmax-val" class="font-mono-tabular font-extrabold text-amber-400 text-base">0 km/h</div>
+                            <div class="bg-carbon-900 p-2 rounded-xl border border-zinc-800">
+                                <div class="text-[9px] text-zinc-500">V-MAX</div>
+                                <div id="chrono-vmax-val" class="font-bold text-amber-400">0 km/h</div>
                             </div>
-                            <div>
-                                <div class="text-[10px] text-zinc-500 uppercase">Distance</div>
-                                <div id="chrono-dist-val" class="font-mono-tabular font-extrabold text-emerald-400 text-base">0.00 km</div>
+                            <div class="bg-carbon-900 p-2 rounded-xl border border-zinc-800">
+                                <div class="text-[9px] text-zinc-500">DISTANCE</div>
+                                <div id="chrono-dist-val" class="font-bold text-emerald-400">0.00 km</div>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Secteurs / Portions S1, S2, S3 -->
-                    <div id="chrono-sectors-grid" class="grid grid-cols-3 gap-2 text-center font-mono-tabular text-xs">
-                        <div class="bg-carbon-950 border border-zinc-800 rounded-xl p-2.5">
-                            <div class="text-[10px] text-zinc-500">PORTION S1</div>
-                            <div id="sector-time-1" class="font-bold text-zinc-200 mt-0.5">--.---</div>
+                        <div class="grid grid-cols-2 gap-2 max-w-sm mx-auto text-xs font-mono-tabular">
+                            <div class="bg-carbon-900/80 px-3 py-1.5 rounded-xl border border-zinc-800/80">Portion S1 : <span id="sector-time-1" class="text-cyan-300 font-bold">--:--.---</span></div>
+                            <div class="bg-carbon-900/80 px-3 py-1.5 rounded-xl border border-zinc-800/80">Portion S2 : <span id="sector-time-2" class="text-amber-300 font-bold">--:--.---</span></div>
                         </div>
-                        <div class="bg-carbon-950 border border-zinc-800 rounded-xl p-2.5">
-                            <div class="text-[10px] text-zinc-500">PORTION S2</div>
-                            <div id="sector-time-2" class="font-bold text-zinc-200 mt-0.5">--.---</div>
+                        <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+                            <button type="button" onclick="toggleChronoRecording(false)" class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs">▶ Démarrer Chrono</button>
+                            <button type="button" onclick="toggleChronoRecording(true)" class="px-4 py-2.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-extrabold text-xs">⚡ Simuler Run</button>
+                            <button type="button" id="btn-stop-chrono" disabled onclick="stopAndSaveChronoRun()" class="px-4 py-2.5 rounded-2xl bg-apex-red disabled:opacity-40 text-white font-extrabold text-xs">⏹ Stop & Enregistrer</button>
                         </div>
-                        <div class="bg-carbon-950 border border-zinc-800 rounded-xl p-2.5">
-                            <div class="text-[10px] text-zinc-500">PORTION S3</div>
-                            <div id="sector-time-3" class="font-bold text-zinc-200 mt-0.5">--.---</div>
-                        </div>
-                    </div>
-
-                    <!-- Boutons de contrôle Chrono -->
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                        <button type="button" id="btn-start-chrono" onclick="toggleChronoRecording(false)" class="py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs sm:text-sm transition">
-                            ▶ Démarrer GPS Réel
-                        </button>
-                        <button type="button" id="btn-sim-chrono" onclick="toggleChronoRecording(true)" class="py-3 px-4 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-extrabold text-xs sm:text-sm transition">
-                            ⚡ Simuler un Run
-                        </button>
-                        <button type="button" id="btn-stop-chrono" onclick="stopAndSaveChronoRun()" disabled class="col-span-2 sm:col-span-1 py-3 px-4 rounded-2xl bg-apex-red/20 border border-apex-red/40 text-apex-red font-extrabold text-xs sm:text-sm disabled:opacity-40 transition">
-                            ⏹ Terminer & Analyser
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- SOUS-VUE B : ENREGISTRER UN NOUVEAU TRACÉ & DÉCOUPE AUTOMATIQUE DES PORTIONS -->
-            <div id="telemetry-capture-panel" class="hidden space-y-4">
-                <div class="bg-carbon-900 border border-cyan-500/30 rounded-3xl p-4 sm:p-5 shadow-xl space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[10px] font-extrabold uppercase">Mode Reconnaissance GPS</span>
-                            <h2 class="text-lg font-black text-white mt-0.5">Créer un Tracé & Découper les Portions</h2>
-                        </div>
-                        <span id="capture-points-counter" class="px-3 py-1 rounded-xl bg-carbon-950 border border-zinc-800 font-mono-tabular text-xs font-bold text-cyan-300">0 pts GPS</span>
-                    </div>
-
-                    <p class="text-xs text-zinc-300 leading-relaxed">
-                        Enregistrez un parcours en reconnaissance (GPS téléphone ou simulateur de courbe) ou placez vos points directement sur la carte. L'algorithme détecte automatiquement <strong>les courbes exactes</strong>, <strong>les virages</strong> et découpe le tracé en <strong>portions chronométrées (S1, S2, S3...)</strong>.
-                    </p>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Nom du tracé / spéciale</label>
-                            <input id="new-track-name" type="text" placeholder="Ex: Spéciale Monts d'Ardèche" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-xs text-white outline-none focus:border-cyan-400">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Discipline & Nombre de portions</label>
-                            <div class="grid grid-cols-2 gap-2">
-                                <select id="new-track-type" class="px-2.5 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-xs text-white outline-none">
-                                    <option value="Rallye">Rallye (A → B)</option>
-                                    <option value="Circuit">Circuit (Boucle)</option>
-                                </select>
-                                <select id="new-track-sectors-count" class="px-2.5 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-xs text-white outline-none">
-                                    <option value="3">3 Portions</option>
-                                    <option value="4">4 Portions</option>
-                                    <option value="5">5 Portions</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" id="btn-record-track-gps" onclick="toggleTrackCapture(false)" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs transition">
-                            📡 Capturer avec GPS Téléphone
-                        </button>
-                        <button type="button" id="btn-record-track-sim" onclick="toggleTrackCapture(true)" class="flex-1 py-2.5 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-extrabold text-xs transition">
-                            🛣️ Simuler Reco Sinueuse
-                        </button>
-                        <button type="button" onclick="toggleMapClickDrawing()" id="btn-map-click-draw" class="py-2.5 px-3 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-amber-300 font-bold text-xs transition">
-                            🖱️ Cliquer sur Carte
-                        </button>
-                    </div>
-
-                    <div class="flex items-center justify-between gap-2 pt-1">
-                        <button type="button" onclick="clearCapturedTrackDraft()" class="px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-800 text-xs text-zinc-400 hover:text-white">
-                            Effacer brouillon
-                        </button>
-                        <button type="button" onclick="finalizeCapturedTrackAndSplitPortions()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-apex-red to-apex-orange text-white font-extrabold text-xs shadow-lg transition">
-                            ✨ Découper Portions & Enregistrer Tracé
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Carte Live de Télémétrie & Capture -->
-            <div class="bg-carbon-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-xl">
-                <div class="px-3.5 py-2.5 bg-carbon-950 border-b border-zinc-800 flex items-center justify-between text-xs">
-                    <span class="font-bold text-zinc-300">Tracé GPS en direct & Portions</span>
-                    <div class="flex items-center gap-1">
-                        <button type="button" onclick="setMapBasemap('live', 'hybrid')" class="px-2 py-1 rounded-lg bg-carbon-850 text-zinc-200 text-[10px] font-bold">Satellite</button>
-                        <button type="button" onclick="setMapBasemap('live', 'roadmap')" class="px-2 py-1 rounded-lg bg-carbon-850 text-zinc-200 text-[10px] font-bold">Plan</button>
-                        <button type="button" onclick="setMapBasemap('live', 'dark')" class="px-2 py-1 rounded-lg bg-carbon-850 text-zinc-200 text-[10px] font-bold">Sombre</button>
-                    </div>
-                </div>
-                <div id="live-telemetry-map" class="h-[290px] sm:h-[340px] w-full"></div>
-            </div>
-        </section>
-
-        <!-- ================================================================= -->
-        <!-- ONGLET 3 : STUDIO D'ANALYSE DES VIRAGES (APEX) & TRACÉS           -->
-        <!-- ================================================================= -->
-        <section id="view-analysis" class="hidden space-y-4">
-            <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-400">Studio Post-Session</div>
-                        <h2 class="text-lg font-black text-white">Analyse des Virages & Vitesse de Passage</h2>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <select id="analysis-run-select" onchange="loadRunIntoAnalysis(this.value)" class="px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-xs font-bold text-white outline-none max-w-[210px]"></select>
-                        <button type="button" onclick="exportCurrentRunGpx()" class="px-3 py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-xs font-bold text-cyan-300">
-                            ⬇ GPX
-                        </button>
                     </div>
                 </div>
 
-                <!-- Résumé chiffré du run analysé -->
-                <div id="analysis-summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center font-mono-tabular"></div>
-
-                <!-- Carte thermique colorée par vitesse + Points de corde (Apex) -->
-                <div class="bg-carbon-950 border border-zinc-800 rounded-2xl overflow-hidden">
-                    <div class="px-3 py-2 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                        <div class="flex items-center gap-2">
-                            <span class="font-bold text-zinc-300">Tracé Thermique :</span>
-                            <span class="px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 font-bold">Freinage / Virage</span>
-                            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">Relance</span>
-                            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">Pleine charge</span>
+                <div id="telemetry-capture-panel" class="hidden space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <input id="new-track-name" type="text" placeholder="Nom du tracé ou spéciale" class="px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-xs text-white outline-none">
+                        <select id="new-track-type" class="px-3 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-xs text-white outline-none">
+                            <option value="Rallye">Rallye / Spéciale</option>
+                            <option value="Circuit">Circuit</option>
+                            <option value="Côte">Course de Côte</option>
+                        </select>
+                        <select id="new-track-sectors-count" class="px-3 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-xs text-white outline-none">
+                            <option value="3">3 Portions (S1, S2, S3)</option>
+                            <option value="4">4 Portions (S1 - S4)</option>
+                            <option value="2">2 Portions (S1, S2)</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" id="btn-record-track-gps" onclick="toggleTrackCapture(false)" class="px-3 py-2 rounded-xl bg-emerald-500 text-zinc-950 font-extrabold">📡 Capturer avec GPS Téléphone</button>
+                            <button type="button" id="btn-record-track-sim" onclick="toggleTrackCapture(true)" class="px-3 py-2 rounded-xl bg-cyan-500 text-zinc-950 font-extrabold">🛣️ Simuler Reco Sinueuse</button>
+                            <button type="button" id="btn-map-click-draw" onclick="toggleMapClickDrawing()" class="py-2 px-3 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-amber-300 font-bold transition">✏️ Tracer sur carte</button>
+                            <button type="button" onclick="clearCapturedTrackDraft()" class="px-3 py-2 rounded-xl bg-carbon-850 text-zinc-300 font-bold">Effacer</button>
                         </div>
-                        <div class="flex items-center gap-1">
-                            <button type="button" onclick="setMapBasemap('analysis', 'hybrid')" class="px-2 py-0.5 rounded bg-carbon-800 text-zinc-200 font-bold">Satellite</button>
-                            <button type="button" onclick="setMapBasemap('analysis', 'dark')" class="px-2 py-0.5 rounded bg-carbon-800 text-zinc-200 font-bold">Sombre</button>
-                        </div>
+                        <span id="capture-points-counter" class="font-mono-tabular font-bold text-cyan-300">0 pts GPS</span>
                     </div>
-                    <div id="analysis-map-canvas" class="h-[280px] sm:h-[330px] w-full"></div>
-                </div>
-
-                <!-- Graphique Télémétrique Canvas -->
-                <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3 space-y-2">
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="font-bold text-zinc-300">Courbe de vitesse (km/h) & Points de corde détectés</span>
-                        <span id="analysis-hover-readout" class="font-mono-tabular text-cyan-300 font-bold">Touchez la courbe</span>
-                    </div>
-                    <canvas id="telemetry-chart-canvas" class="w-full h-36 rounded-xl bg-carbon-900"></canvas>
-                </div>
-
-                <!-- Tableau des virages détectés -->
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-sm font-extrabold text-white">Vitesse de passage par virage (Apex)</h3>
-                        <button type="button" onclick="openShareRunModal()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-apex-red to-apex-orange text-white font-extrabold text-xs shadow-md">
-                            📤 Partager ce chrono au Paddock
-                        </button>
-                    </div>
-                    <div id="analysis-corners-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ================================================================= -->
-        <!-- ONGLET 4 : GARAGE VÉHICULES, PHOTOS & MODIFICATIONS               -->
-        <!-- ================================================================= -->
-        <section id="view-garage" class="hidden space-y-4">
-            <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-apex-orange">Parc Automobile Personnel</div>
-                        <h2 class="text-lg font-black text-white">Mon Garage & Préparations</h2>
-                    </div>
-                    <button type="button" onclick="openVehicleModal(null)" class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs shadow-lg transition">
-                        + Ajouter un véhicule
+                    <button type="button" onclick="finalizeCapturedTrackAndSplitPortions()" class="w-full py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-extrabold text-xs">
+                        ✂️ Découper Portions & Enregistrer le Tracé
                     </button>
                 </div>
 
-                <!-- Grille des véhicules du garage -->
+                <div class="h-64 sm:h-72 rounded-2xl overflow-hidden border border-zinc-800">
+                    <div id="live-telemetry-map" class="w-full h-full"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ONGLET 3 : ANALYSE DES VIRAGES (APEX) -->
+        <section id="view-analysis" class="hidden space-y-4">
+            <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-4 space-y-4 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-black text-white">🎯 Analyse Virages & Courbe Vitesse</h2>
+                        <p class="text-xs text-zinc-400">Points de corde (Apex), vitesses d'entrée/sortie et export GPX</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="analysis-run-select" onchange="loadRunIntoAnalysis(this.value)" class="px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-xs font-bold text-white outline-none"></select>
+                        <button type="button" onclick="exportCurrentRunGpx()" class="px-3 py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-xs font-bold text-cyan-300">⬇ GPX</button>
+                        <button type="button" onclick="openShareRunModal()" class="px-3 py-2 rounded-xl bg-apex-red text-white text-xs font-extrabold">Partager</button>
+                    </div>
+                </div>
+
+                <div id="analysis-summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono-tabular"></div>
+
+                <div class="h-64 sm:h-72 rounded-2xl overflow-hidden border border-zinc-800">
+                    <div id="analysis-map-canvas" class="w-full h-full"></div>
+                </div>
+
+                <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-bold text-zinc-300">Profil de vitesse sur le tracé</span>
+                        <span id="analysis-hover-readout" class="font-mono-tabular text-cyan-300 font-bold">-- km/h</span>
+                    </div>
+                    <canvas id="telemetry-chart-canvas" class="w-full h-36 block"></canvas>
+                </div>
+
+                <div id="analysis-corners-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ONGLET 4 : GARAGE VÉHICULES -->
+        <section id="view-garage" class="hidden space-y-4">
+            <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-4 space-y-4 shadow-xl">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-black text-white">🏎️ Mon Garage Personnel</h2>
+                        <p class="text-xs text-zinc-400">Gérez vos véhicules, fiches techniques et modifications</p>
+                    </div>
+                    <button type="button" onclick="openVehicleModal()" class="px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs">+ Ajouter véhicule</button>
+                </div>
                 <div id="garage-vehicles-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
         </section>
 
-        <!-- ================================================================= -->
-        <!-- ONGLET 5 : PADDOCK COMMUNAUTAIRE, CLASSEMENTS & ZONES POPULAIRES   -->
-        <!-- ================================================================= -->
+        <!-- ONGLET 5 : PADDOCK, CLASSEMENTS & ZONES -->
         <section id="view-paddock" class="hidden space-y-4">
-            <!-- Sous-navigation Paddock -->
-            <div class="grid grid-cols-3 gap-1.5 p-1.5 bg-carbon-900 border border-zinc-800 rounded-2xl text-xs">
-                <button type="button" id="paddock-tab-feed" onclick="switchPaddockSubTab('feed')" class="py-2 px-2 rounded-xl bg-carbon-800 text-white font-extrabold transition">📸 Fil & Garage</button>
-                <button type="button" id="paddock-tab-leaderboard" onclick="switchPaddockSubTab('leaderboard')" class="py-2 px-2 rounded-xl text-zinc-400 hover:text-white font-bold transition">🏆 Classements</button>
-                <button type="button" id="paddock-tab-zones" onclick="switchPaddockSubTab('zones')" class="py-2 px-2 rounded-xl text-zinc-400 hover:text-white font-bold transition">🗺️ Zones Populaires</button>
-            </div>
-
-            <!-- SOUS-ONGLET 5A : FIL D'ACTUALITÉ (STYLE RÉSEAU AUTO) -->
-            <div id="paddock-feed-panel" class="space-y-4">
-                <!-- Filtre Amis uniquement vs Monde entier -->
-                <div class="bg-carbon-900 border border-zinc-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" id="feed-filter-all" onclick="setFeedVisibilityFilter('all')" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-zinc-950 font-extrabold">🌍 Monde entier</button>
-                        <button type="button" id="feed-filter-friends" onclick="setFeedVisibilityFilter('friends')" class="px-3 py-1.5 rounded-xl bg-carbon-850 text-zinc-300 font-bold">👥 Mes Amis uniquement</button>
+            <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-4 space-y-4 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="grid grid-cols-3 gap-1.5 p-1 bg-carbon-950 rounded-2xl border border-zinc-800 text-xs">
+                        <button type="button" id="paddock-tab-feed" onclick="switchPaddockSubTab('feed')" class="py-2 px-3 rounded-xl bg-carbon-800 text-white font-extrabold transition">📸 Fil Paddock</button>
+                        <button type="button" id="paddock-tab-leaderboard" onclick="switchPaddockSubTab('leaderboard')" class="py-2 px-3 rounded-xl text-zinc-400 hover:text-white font-bold transition">🏆 Classements</button>
+                        <button type="button" id="paddock-tab-zones" onclick="switchPaddockSubTab('zones')" class="py-2 px-3 rounded-xl text-zinc-400 hover:text-white font-bold transition">🗺️ Zones</button>
                     </div>
-                    <button type="button" onclick="openNewPhotoPostModal()" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-apex-red to-apex-orange text-white font-extrabold">
-                        + Publier photo véhicule
-                    </button>
+                    <button type="button" onclick="openNewPhotoPostModal()" class="px-3.5 py-2 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-extrabold text-xs">+ Publier photo</button>
                 </div>
 
-                <div id="paddock-posts-list" class="space-y-4"></div>
-            </div>
-
-            <!-- SOUS-ONGLET 5B : CLASSEMENTS PAR CIRCUIT & RALLYE -->
-            <div id="paddock-leaderboard-panel" class="hidden bg-carbon-900 border border-zinc-800 rounded-3xl p-4 sm:p-5 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-base font-black text-white">Classements par Circuit & Spéciale</h3>
-                        <p class="text-xs text-zinc-400">Comparez vos chronos avec vos amis et la communauté</p>
+                <div id="paddock-feed-panel" class="space-y-3">
+                    <div class="flex items-center gap-2 text-xs">
+                        <button type="button" id="feed-filter-all" onclick="setFeedVisibilityFilter('all')" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-zinc-950 font-extrabold">Tout voir</button>
+                        <button type="button" id="feed-filter-friends" onclick="setFeedVisibilityFilter('friends')" class="px-3 py-1.5 rounded-xl bg-carbon-850 text-zinc-300 font-bold">Amis uniquement</button>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <select id="leaderboard-track-select" onchange="renderLeaderboard()" class="px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-xs font-bold text-white outline-none"></select>
-                        <select id="leaderboard-scope-select" onchange="renderLeaderboard()" class="px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-xs font-bold text-cyan-300 outline-none">
-                            <option value="all">Monde entier</option>
-                            <option value="friends">Mes Amis</option>
+                    <div id="paddock-posts-list" class="space-y-4"></div>
+                </div>
+
+                <div id="paddock-leaderboard-panel" class="hidden space-y-3">
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <select id="leaderboard-track-select" onchange="renderLeaderboard()" class="px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white font-bold outline-none"></select>
+                        <select id="leaderboard-scope-select" onchange="renderLeaderboard()" class="px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white font-bold outline-none">
+                            <option value="all">Tous les pilotes</option>
+                            <option value="friends">Amis uniquement</option>
                         </select>
                     </div>
+                    <div id="leaderboard-rows" class="space-y-2"></div>
                 </div>
-                <div id="leaderboard-rows" class="space-y-2"></div>
-            </div>
 
-            <!-- SOUS-ONGLET 5C : CARTE DES ZONES POPULAIRES (VIE PRIVÉE PROTÉGÉE) -->
-            <div id="paddock-zones-panel" class="hidden bg-carbon-900 border border-zinc-800 rounded-3xl p-4 sm:p-5 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <div class="text-[10px] font-extrabold uppercase text-emerald-400">Confidentialité & Vie Privée Protégées</div>
-                        <h3 class="text-base font-black text-white">Zones & Parcours Populaires à Proximité</h3>
+                <div id="paddock-zones-panel" class="hidden space-y-2">
+                    <p class="text-xs text-zinc-400">Zones de roulage et circuits repérés (données anonymisées).</p>
+                    <div class="h-72 rounded-2xl overflow-hidden border border-zinc-800">
+                        <div id="zones-map-canvas" class="w-full h-full"></div>
                     </div>
-                    <button type="button" onclick="simulateProximityAlert()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
-                        🔔 Tester alerte proximité
-                    </button>
                 </div>
-                <p class="text-xs text-zinc-400 leading-relaxed">
-                    Pour protéger la vie privée des pilotes, <strong>aucune trace exacte ni adresse personnelle</strong> n'est affichée : seules des zones de tendance régionales sont visibles.
-                </p>
-                <div id="popular-zones-map" class="h-[260px] rounded-2xl overflow-hidden border border-zinc-800"></div>
-                <div id="popular-zones-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
             </div>
         </section>
 
-        <!-- ================================================================= -->
-        <!-- ONGLET 6 : AMIS, RECHERCHE PILOTES & MESSAGERIE PRIVÉE            -->
-        <!-- ================================================================= -->
+        <!-- ONGLET 6 : AMIS & MESSAGERIE -->
         <section id="view-friends" class="hidden space-y-4">
-            <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-4">
-                <!-- En-tête code invitation -->
-                <div class="flex flex-wrap items-center justify-between gap-3 bg-carbon-950 border border-zinc-800 rounded-2xl p-3.5">
-                    <div>
-                        <div class="text-[10px] font-bold uppercase text-zinc-400">Mon Code Pilote à partager</div>
-                        <div id="my-friend-code" class="font-mono-tabular text-base font-black text-cyan-400">APEX-7492</div>
+            <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-4 space-y-4 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-black text-white">👥 Amis & Messagerie Pilotes</h2>
+                    <div class="grid grid-cols-2 gap-1.5 p-1 bg-carbon-950 rounded-2xl border border-zinc-800 text-xs">
+                        <button type="button" id="friends-tab-list" onclick="switchFriendsSubTab('list')" class="py-2 px-3 rounded-xl bg-carbon-800 text-white font-extrabold transition">Mes Amis</button>
+                        <button type="button" id="friends-tab-chat" onclick="switchFriendsSubTab('chat')" class="py-2 px-3 rounded-xl text-zinc-400 hover:text-white font-bold transition">💬 Chat</button>
                     </div>
-                    <button type="button" onclick="copyMyFriendCode()" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-extrabold text-xs">
-                        📋 Copier mon code
-                    </button>
                 </div>
 
-                <!-- Ajouter un ami par pseudo / email / code -->
-                <div class="flex gap-2">
-                    <input id="friend-search-input" type="text" placeholder="Ajouter un ami (pseudo, email ou code APEX-XXXX)..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-xs sm:text-sm text-white outline-none focus:border-cyan-400">
-                    <button type="button" onclick="addFriendByQuery()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs shrink-0">
-                        + Ajouter
-                    </button>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="add-friend-query-input" type="text" placeholder="Code APEX-XXXX, email ou pseudo d'un ami..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-xs text-white outline-none">
+                    <button type="button" onclick="addFriendByQuery()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs">+ Ajouter un ami</button>
                 </div>
 
-                <!-- Sous-onglets Amis vs Messages -->
-                <div class="grid grid-cols-2 gap-2 p-1 bg-carbon-950 rounded-2xl border border-zinc-800 text-xs">
-                    <button type="button" id="friends-sub-list" onclick="switchFriendsSubTab('list')" class="py-2 rounded-xl bg-carbon-800 text-white font-extrabold">👥 Mes Amis (<span id="friends-count-badge">0</span>)</button>
-                    <button type="button" id="friends-sub-chat" onclick="switchFriendsSubTab('chat')" class="py-2 rounded-xl text-zinc-400 hover:text-white font-bold">💬 Discussion Privée</button>
+                <div id="friends-list-panel" class="space-y-2.5">
+                    <div id="friends-list-container" class="space-y-2"></div>
                 </div>
 
-                <!-- Liste des amis -->
-                <div id="friends-list-container" class="space-y-2.5"></div>
-
-                <!-- Messagerie directe entre amis -->
-                <div id="friends-chat-container" class="hidden space-y-3">
-                    <div class="flex items-center gap-2">
-                        <label class="text-xs text-zinc-400 font-bold">Discuter avec :</label>
-                        <select id="chat-friend-select" onchange="renderChatMessages()" class="flex-1 px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-xs font-bold text-white outline-none"></select>
-                    </div>
-                    <div id="chat-messages-box" class="h-64 overflow-y-auto bg-carbon-950 border border-zinc-800 rounded-2xl p-3 space-y-2.5"></div>
+                <div id="friends-chat-panel" class="hidden space-y-3">
+                    <select id="chat-friend-select" onchange="renderChatMessages()" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-xs font-bold text-white outline-none"></select>
+                    <div id="chat-messages-box" class="h-60 overflow-y-auto bg-carbon-950 border border-zinc-800 rounded-2xl p-3 space-y-2"></div>
                     <form onsubmit="sendDirectMessage(event)" class="flex gap-2">
-                        <input id="chat-message-input" type="text" required placeholder="Écrire un message à votre ami..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-xs sm:text-sm text-white outline-none focus:border-cyan-400">
-                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-extrabold text-xs">Envoyer</button>
+                        <input id="chat-message-input" type="text" placeholder="Écrire un message à votre ami..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-xs text-white outline-none">
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-cyan-500 text-zinc-950 font-extrabold text-xs">Envoyer</button>
                     </form>
                 </div>
             </div>
         </section>
 
-        <!-- ================================================================= -->
-        <!-- ONGLET 7 : PROFIL PILOTE, STUDIO AVATARS MULTI-STYLES & CGU       -->
-        <!-- ================================================================= -->
+        <!-- ONGLET 7 : PROFIL PILOTE -->
         <section id="view-profile" class="hidden space-y-4">
-            <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-4 sm:p-6 shadow-xl space-y-5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-800">
-                    <div class="flex items-center gap-4">
-                        <div id="profile-main-avatar" class="w-20 h-20 rounded-3xl overflow-hidden bg-carbon-950 border-2 border-cyan-500/40 flex items-center justify-center shrink-0"></div>
+            <div class="bg-carbon-900 border border-zinc-800 rounded-3xl p-4 sm:p-5 space-y-5 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3.5">
+                        <div id="profile-main-avatar" class="w-16 h-16 rounded-2xl overflow-hidden bg-carbon-950 border border-zinc-700 shrink-0"></div>
                         <div>
-                            <h2 id="profile-display-pseudo" class="text-xl font-black text-white">Pilote</h2>
-                            <div id="profile-display-email" class="text-xs text-zinc-400">pilote@apextrack.fr</div>
-                            <div id="profile-display-bio" class="text-xs text-zinc-300 mt-1">Passionné de trajectoires propres et de rallye.</div>
-                            <div id="profile-sync-status" class="text-[10px] text-cyan-300 font-semibold mt-1">☁️ Synchronisation multi-appareils active</div>
+                            <div id="profile-display-pseudo" class="text-lg font-black text-white">Pilote</div>
+                            <div id="profile-display-email" class="text-xs text-zinc-400">email@exemple.fr</div>
+                            <div class="text-[11px] text-cyan-300 font-mono-tabular mt-0.5">Code ami : <span id="my-friend-code" class="font-bold">APEX-0000</span></div>
+                            <div id="profile-sync-status" class="text-[10px] font-semibold mt-1 text-zinc-300">💾 Sauvegarde locale active</div>
                         </div>
                     </div>
-                    <div class="flex flex-wrap gap-2 self-start">
-                        <button type="button" onclick="syncCloudState(true)" class="px-3 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-bold text-xs">
-                            🔄 Synchro Appareils
-                        </button>
-                        <button type="button" onclick="logoutCurrentUser()" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 font-bold text-xs">
-                            Déconnexion
-                        </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="syncCloudState(true)" class="px-3 py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-xs font-bold text-cyan-300">💾 Sauvegarder</button>
+                        <button type="button" onclick="logoutCurrentUser()" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-xs font-bold text-red-300">Déconnexion</button>
                     </div>
                 </div>
 
-                <!-- Informations du profil pilote -->
-                <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-4 space-y-3 text-xs">
-                    <h4 class="text-sm font-extrabold text-white">Informations du Pilote</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label for="edit-profile-pseudo" class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Pseudo Pilote</label>
-                            <input id="edit-profile-pseudo" type="text" placeholder="Ex: Maxime_GT3" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-900 border border-zinc-700 focus:border-cyan-400 outline-none text-sm text-white">
-                        </div>
-                        <div>
-                            <label for="edit-profile-style" class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Style de pilotage</label>
-                            <select id="edit-profile-style" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-900 border border-zinc-700 focus:border-cyan-400 outline-none text-sm text-white">
-                                <option value="Trackday & Grip">Trackday & Grip</option>
-                                <option value="Rallye Asphalte">Rallye Asphalte</option>
-                                <option value="Rallye Terre / Montagne">Rallye Terre / Montagne</option>
-                                <option value="Balade & Navigation">Balade & Navigation</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div>
-                        <label for="edit-profile-bio" class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Bio / Présentation</label>
-                        <textarea id="edit-profile-bio" rows="2" placeholder="Votre style, vos objectifs piste ou rallye..." class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-900 border border-zinc-700 focus:border-cyan-400 outline-none text-sm text-white"></textarea>
-                    </div>
-                </div>
+                <p id="profile-display-bio" class="text-xs text-zinc-300 bg-carbon-950 p-3 rounded-2xl border border-zinc-800"></p>
 
-                <!-- Studio d'Avatars Multi-Styles (Réaliste, Manga, Fantasy, Casque ou Photo Pilote) -->
-                <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-4 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h4 class="text-sm font-extrabold text-white">Studio d'Avatar & Photo Pilote</h4>
-                            <p class="text-[11px] text-zinc-400">Choisissez un style illustré ou importez votre propre photo</p>
-                        </div>
-                        <label class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold text-xs cursor-pointer">
-                            📷 Importer ma photo
+                <!-- Studio Avatar -->
+                <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3.5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="font-bold text-white">Style d'avatar pilote</span>
+                        <label class="px-3 py-1.5 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-cyan-300 font-bold cursor-pointer">
+                            📷 Importer photo
                             <input type="file" accept="image/*" onchange="handleProfilePhotoUpload(event)" class="hidden">
                         </label>
                     </div>
-
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                        <button type="button" onclick="selectAvatarStyle('realistic')" id="avatar-style-realistic" class="p-2.5 rounded-xl bg-carbon-900 border border-zinc-700 hover:border-cyan-400 font-bold text-zinc-200">🧑 Réaliste</button>
-                        <button type="button" onclick="selectAvatarStyle('manga')" id="avatar-style-manga" class="p-2.5 rounded-xl bg-carbon-900 border border-zinc-700 hover:border-cyan-400 font-bold text-zinc-200">⚡ Manga / Anime</button>
-                        <button type="button" onclick="selectAvatarStyle('fantasy')" id="avatar-style-fantasy" class="p-2.5 rounded-xl bg-carbon-900 border border-zinc-700 hover:border-cyan-400 font-bold text-zinc-200">🐉 Fantasy / Cyber</button>
-                        <button type="button" onclick="selectAvatarStyle('helmet')" id="avatar-style-helmet" class="p-2.5 rounded-xl bg-carbon-900 border border-zinc-700 hover:border-cyan-400 font-bold text-zinc-200">🪖 Casque Racing</button>
+                    <div class="grid grid-cols-4 gap-2 text-xs">
+                        <button type="button" onclick="selectAvatarStyle('helmet')" class="py-2 rounded-xl bg-carbon-900 hover:bg-carbon-800 border border-zinc-800 font-bold">Casque</button>
+                        <button type="button" onclick="selectAvatarStyle('manga')" class="py-2 rounded-xl bg-carbon-900 hover:bg-carbon-800 border border-zinc-800 font-bold">Manga</button>
+                        <button type="button" onclick="selectAvatarStyle('fantasy')" class="py-2 rounded-xl bg-carbon-900 hover:bg-carbon-800 border border-zinc-800 font-bold">Sci-Fi</button>
+                        <button type="button" onclick="selectAvatarStyle('realistic')" class="py-2 rounded-xl bg-carbon-900 hover:bg-carbon-800 border border-zinc-800 font-bold">Portrait</button>
                     </div>
-
-                    <div class="flex flex-wrap items-center gap-3 pt-1">
-                        <span class="text-[11px] text-zinc-400 font-bold">Couleur thème :</span>
-                        <button type="button" onclick="setAvatarAccent('#ff2e3b')" class="w-6 h-6 rounded-full bg-[#ff2e3b] border-2 border-white/40"></button>
-                        <button type="button" onclick="setAvatarAccent('#00e5ff')" class="w-6 h-6 rounded-full bg-[#00e5ff] border-2 border-white/40"></button>
-                        <button type="button" onclick="setAvatarAccent('#00e676')" class="w-6 h-6 rounded-full bg-[#00e676] border-2 border-white/40"></button>
-                        <button type="button" onclick="setAvatarAccent('#ffc400')" class="w-6 h-6 rounded-full bg-[#ffc400] border-2 border-white/40"></button>
-                        <button type="button" onclick="setAvatarAccent('#a855f7')" class="w-6 h-6 rounded-full bg-[#a855f7] border-2 border-white/40"></button>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] text-zinc-400">Couleur :</span>
+                        <button type="button" onclick="setAvatarAccent('#00e5ff')" class="w-6 h-6 rounded-full bg-[#00e5ff]"></button>
+                        <button type="button" onclick="setAvatarAccent('#ff2e3b')" class="w-6 h-6 rounded-full bg-[#ff2e3b]"></button>
+                        <button type="button" onclick="setAvatarAccent('#00e676')" class="w-6 h-6 rounded-full bg-[#00e676]"></button>
+                        <button type="button" onclick="setAvatarAccent('#ffc400')" class="w-6 h-6 rounded-full bg-[#ffc400]"></button>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-                    <button type="button" onclick="openLegalModal()" class="text-xs text-cyan-400 hover:underline font-semibold">
-                        📜 Consulter les CGU & Politique de Confidentialité
-                    </button>
-                    <button type="button" onclick="saveProfileEdits()" class="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs shadow-lg">
-                        💾 Enregistrer mon profil
-                    </button>
+                <!-- Édition des infos du profil -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Pseudo</label>
+                        <input id="edit-profile-pseudo" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Discipline</label>
+                        <select id="edit-profile-style" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
+                            <option value="Trackday & Grip">Trackday & Grip</option>
+                            <option value="Rallye & Spéciales">Rallye & Spéciales</option>
+                            <option value="Balade & GT">Balade & GT</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Bio pilote</label>
+                        <textarea id="edit-profile-bio" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none"></textarea>
+                    </div>
                 </div>
+                <button type="button" onclick="saveProfileEdits()" class="w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs">
+                    Enregistrer mon profil
+                </button>
             </div>
         </section>
     </main>
 
     <!-- ===================================================================== -->
-    <!-- 6. BARRE DE NAVIGATION INFÉRIEURE (STYLE APPLICATION MOBILE)          -->
+    <!-- 6. BARRE DE NAVIGATION DU BAS (MOBILE-FIRST)                          -->
     <!-- ===================================================================== -->
-    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-carbon-950/95 backdrop-blur-xl border-t border-zinc-800/90" style="padding-bottom: var(--safe-bottom);">
-        <div class="max-w-3xl mx-auto grid grid-cols-6 gap-0.5 px-1.5 py-1.5 text-center">
+    <nav class="fixed bottom-0 inset-x-0 z-40 bg-carbon-950/95 backdrop-blur-xl border-t border-zinc-800/90 px-2 py-1.5" style="padding-bottom: calc(0.35rem + var(--safe-bottom));">
+        <div class="max-w-3xl mx-auto grid grid-cols-6 gap-1 text-[10px]">
             <button type="button" id="nav-btn-gps" onclick="switchMainTab('gps')" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-cyan-500/15 text-cyan-300 font-extrabold transition">
-                <span class="text-base leading-none">🧭</span>
-                <span class="text-[10px] mt-1">GPS</span>
+                <span class="text-sm">🧭</span>
+                <span>GPS</span>
             </button>
             <button type="button" id="nav-btn-telemetry" onclick="switchMainTab('telemetry')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 hover:text-white font-bold transition">
-                <span class="text-base leading-none">⏱️</span>
-                <span class="text-[10px] mt-1">Chrono</span>
+                <span class="text-sm">⏱️</span>
+                <span>Chrono</span>
             </button>
             <button type="button" id="nav-btn-analysis" onclick="switchMainTab('analysis')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 hover:text-white font-bold transition">
-                <span class="text-base leading-none">📈</span>
-                <span class="text-[10px] mt-1">Virages</span>
+                <span class="text-sm">🎯</span>
+                <span>Virages</span>
             </button>
             <button type="button" id="nav-btn-garage" onclick="switchMainTab('garage')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 hover:text-white font-bold transition">
-                <span class="text-base leading-none">🏎️</span>
-                <span class="text-[10px] mt-1">Garage</span>
+                <span class="text-sm">🏎️</span>
+                <span>Garage</span>
             </button>
             <button type="button" id="nav-btn-paddock" onclick="switchMainTab('paddock')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 hover:text-white font-bold transition">
-                <span class="text-base leading-none">🏆</span>
-                <span class="text-[10px] mt-1">Paddock</span>
+                <span class="text-sm">🏁</span>
+                <span>Paddock</span>
             </button>
             <button type="button" id="nav-btn-friends" onclick="switchMainTab('friends')" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-zinc-400 hover:text-white font-bold transition">
-                <span class="text-base leading-none">👥</span>
-                <span class="text-[10px] mt-1">Amis</span>
+                <span class="text-sm">👥</span>
+                <span>Amis</span>
             </button>
         </div>
     </nav>
 
     <!-- ===================================================================== -->
-    <!-- 7. MODALE AJOUT / MODIFICATION VÉHICULE (GARAGE + PHOTO + MODIFS)     -->
+    <!-- 7. MODALE AJOUT / MODIFICATION VÉHICULE                               -->
     <!-- ===================================================================== -->
-    <div id="vehicle-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div id="vehicle-modal" class="hidden fixed inset-0 z-[95] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
         <div class="w-full max-w-lg bg-carbon-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
             <div class="flex items-center justify-between">
-                <h3 id="vehicle-modal-title" class="text-lg font-black text-white">Ajouter un véhicule au Garage</h3>
+                <h3 id="vehicle-modal-title" class="text-base font-black text-white">Ajouter un véhicule au Garage</h3>
                 <button type="button" onclick="closeVehicleModal()" class="w-8 h-8 rounded-xl bg-carbon-800 text-zinc-300 font-bold">✕</button>
             </div>
-
             <form onsubmit="saveVehicleFromModal(event)" class="space-y-3 text-xs">
                 <input id="veh-edit-id" type="hidden">
-
-                <!-- Photo du véhicule -->
-                <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <img id="veh-photo-preview" src="https://placehold.co/160x100/12151d/00e5ff?text=Photo+Auto" alt="Aperçu" class="w-20 h-14 object-cover rounded-xl border border-zinc-700 shrink-0">
-                        <div class="min-w-0">
-                            <div class="font-bold text-white">Photo de votre voiture</div>
-                            <div class="text-[11px] text-zinc-400 truncate">Compression automatique intégrée</div>
-                        </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Modèle du véhicule</label>
+                        <input id="veh-name" type="text" required placeholder="Ex: Alpine A110 R" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
                     </div>
-                    <label class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold cursor-pointer shrink-0">
-                        📷 Choisir
+                    <div>
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Année & Finition</label>
+                        <input id="veh-year" type="text" placeholder="2024 • Sport" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Puissance (ch)</label>
+                        <input id="veh-hp" type="number" value="300" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Couple (Nm)</label>
+                        <input id="veh-torque" type="number" value="340" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Poids (kg)</label>
+                        <input id="veh-weight" type="number" value="1100" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">0-100 km/h</label>
+                        <input id="veh-zero100" type="text" value="3.9s" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Transmission</label>
+                    <input id="veh-drivetrain" type="text" value="Propulsion / 4x4" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Modifications (séparées par des virgules)</label>
+                    <input id="veh-mods" type="text" placeholder="Échappement titane, Combinés filetés, Semi-slicks" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
+                </div>
+                <div class="flex items-center gap-3 bg-carbon-950 p-2.5 rounded-2xl border border-zinc-800">
+                    <img id="veh-photo-preview" src="https://placehold.co/640x360/12151d/00e5ff?text=Photo+Vehicule" alt="Aperçu" class="w-20 h-14 rounded-xl object-cover shrink-0">
+                    <label class="px-3 py-1.5 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-cyan-300 font-bold cursor-pointer">
+                        📷 Choisir une photo
                         <input type="file" accept="image/*" onchange="handleVehiclePhotoUpload(event)" class="hidden">
                     </label>
                 </div>
-
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Marque & Modèle *</label>
-                        <input id="veh-name" type="text" required placeholder="Ex: Alpine A110 S" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Année / Catégorie</label>
-                        <input id="veh-year" type="text" placeholder="Ex: 2023 • Trackday" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2">
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Puissance (ch)</label>
-                        <input id="veh-hp" type="number" required value="300" min="40" max="2000" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white font-mono-tabular outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Couple (Nm)</label>
-                        <input id="veh-torque" type="number" value="340" min="50" max="2500" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white font-mono-tabular outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Poids (kg)</label>
-                        <input id="veh-weight" type="number" required value="1114" min="400" max="3500" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white font-mono-tabular outline-none">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">0-100 km/h (s)</label>
-                        <input id="veh-zero100" type="text" value="4.2s" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white font-mono-tabular outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Transmission / Pneus</label>
-                        <input id="veh-drivetrain" type="text" value="Propulsion • Semi-slicks" class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Modifications & Préparation (séparées par des virgules)</label>
-                    <textarea id="veh-mods" rows="2" placeholder="Ex: Combinés filetés Öhlins, Plaquettes Pagid RSL29, Cartographie Stage 1..." class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none"></textarea>
-                </div>
-
-                <label class="flex items-center gap-2 bg-carbon-950 p-2.5 rounded-xl border border-zinc-800 cursor-pointer">
+                <label class="flex items-center gap-2 text-zinc-300 cursor-pointer">
                     <input id="veh-share-paddock-check" type="checkbox" checked class="accent-emerald-500">
-                    <span class="text-zinc-300">Publier automatiquement une photo de ce véhicule dans le Paddock</span>
+                    <span>Partager ce véhicule dans le fil Paddock</span>
                 </label>
-
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeVehicleModal()" class="px-4 py-2.5 rounded-xl bg-carbon-850 text-zinc-300 font-bold">Annuler</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold">Enregistrer le véhicule</button>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeVehicleModal()" class="flex-1 py-2.5 rounded-2xl bg-carbon-850 text-zinc-300 font-bold">Annuler</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold">Enregistrer</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- 8. MODALE PARTAGE CHRONO OU PHOTO VÉHICULE (AMIS VS MONDE ENTIER)     -->
+    <!-- 8. MODALE PARTAGE CHRONO / PHOTO AU PADDOCK                          -->
     <!-- ===================================================================== -->
-    <div id="share-post-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="w-full max-w-md bg-carbon-900 border border-zinc-800 rounded-3xl p-5 shadow-2xl space-y-4">
+    <div id="share-post-modal" class="hidden fixed inset-0 z-[95] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md bg-carbon-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
             <div class="flex items-center justify-between">
-                <h3 id="share-modal-title" class="text-base font-black text-white">Publier dans le Paddock</h3>
+                <h3 id="share-modal-title" class="text-base font-black text-white">Partager au Paddock</h3>
                 <button type="button" onclick="closeSharePostModal()" class="w-8 h-8 rounded-xl bg-carbon-800 text-zinc-300 font-bold">✕</button>
             </div>
-
-            <div class="space-y-3 text-xs">
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Visibilité de la publication</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-carbon-950 border border-zinc-700 cursor-pointer">
-                            <input type="radio" name="post-visibility" value="friends" checked class="accent-cyan-400">
-                            <span class="font-bold text-white">👥 Mes Amis uniquement</span>
-                        </label>
-                        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-carbon-950 border border-zinc-700 cursor-pointer">
-                            <input type="radio" name="post-visibility" value="world" class="accent-emerald-400">
-                            <span class="font-bold text-white">🌍 Monde entier</span>
-                        </label>
-                    </div>
+            <div class="space-y-2 text-xs">
+                <div class="font-bold text-zinc-400 uppercase text-[10px]">Visibilité</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="flex items-center gap-2 p-2.5 rounded-xl bg-carbon-950 border border-zinc-800 cursor-pointer">
+                        <input type="radio" name="post-visibility" value="friends" checked class="accent-cyan-400">
+                        <span>👥 Amis uniquement</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2.5 rounded-xl bg-carbon-950 border border-zinc-800 cursor-pointer">
+                        <input type="radio" name="post-visibility" value="world" class="accent-cyan-400">
+                        <span>🌍 Monde entier</span>
+                    </label>
                 </div>
-
-                <div>
-                    <label class="block text-[10px] font-bold uppercase text-zinc-400 mb-1">Légende / Ressenti piste</label>
-                    <textarea id="share-post-caption" rows="3" placeholder="Super grip dans les enchaînements, freinage tardif au virage 3..." class="w-full px-3 py-2 rounded-xl bg-carbon-950 border border-zinc-700 text-white outline-none"></textarea>
-                </div>
-
-                <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-[11px] text-amber-200">
-                    ⚠️ Rappel : les chronos partagés doivent provenir exclusivement de circuits ou spéciales fermées. Aucune vidéo en roulant autorisée.
-                </div>
-
-                <button type="button" onclick="confirmPublishPost()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-apex-red to-apex-orange text-white font-extrabold text-sm">
-                    Publier maintenant
-                </button>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Commentaire</label>
+                <textarea id="share-post-caption" rows="3" placeholder="Partagez votre ressenti, réglages ou chrono..." class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 text-xs text-white outline-none"></textarea>
+            </div>
+            <div class="flex gap-2">
+                <button type="button" onclick="closeSharePostModal()" class="flex-1 py-2.5 rounded-2xl bg-carbon-850 text-zinc-300 font-bold text-xs">Annuler</button>
+                <button type="button" onclick="confirmPublishPost()" class="flex-1 py-2.5 rounded-2xl bg-emerald-500 text-zinc-950 font-extrabold text-xs">Publier</button>
             </div>
         </div>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- 9. MODALE BÊTA IPHONE 16 PRO & EXPORT FICHIER                         -->
-    <!-- ===================================================================== -->
-    <div id="iphone-beta-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-        <div class="w-full max-w-lg bg-carbon-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
-            <div class="flex items-center justify-between">
-                <div>
-                    <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[10px] font-extrabold">TEST MOBILE & PWA</span>
-                    <h3 class="text-lg font-black text-white mt-0.5">Bêta iPhone 16 Pro & Installation</h3>
-                </div>
-                <button type="button" onclick="closeIphoneBetaModal()" class="w-8 h-8 rounded-xl bg-carbon-800 text-zinc-300 font-bold">✕</button>
-            </div>
-
-            <div id="iphone-beta-diagnostics" class="grid grid-cols-3 gap-2 text-center font-mono-tabular text-xs"></div>
-
-            <!-- Aperçu Cadre iPhone 16 Pro sur grand écran -->
-            <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3.5 flex items-center justify-between gap-3 text-xs">
-                <div>
-                    <div class="font-extrabold text-white">Simulateur gabarit iPhone 16 Pro</div>
-                    <div class="text-[11px] text-zinc-400">Affiche l'interface au format 430px avec Dynamic Island</div>
-                </div>
-                <button type="button" id="btn-toggle-iphone-frame" onclick="toggleIphone16Frame()" class="px-3.5 py-2 rounded-xl bg-cyan-500 text-zinc-950 font-extrabold shrink-0">
-                    Activer Cadre 16 Pro
-                </button>
-            </div>
-
-            <!-- Téléchargement & Copie -->
-            <div class="bg-carbon-950 border border-emerald-500/30 rounded-2xl p-3.5 space-y-2.5 text-xs">
-                <div class="font-extrabold text-white">⚡ 100 % Gratuit : Tester sur CodePen ou GitHub Pages</div>
-                <div id="beta-protocol-info" class="text-[11px] text-zinc-400">Solutions totalement gratuites (sans carte bancaire ni abonnement) : CodePen ou GitHub Pages.</div>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="copyCodeAndOpenCodePen()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:opacity-95 text-zinc-950 font-extrabold shadow-md">
-                        🚀 Copier & Ouvrir CodePen (Gratuit)
-                    </button>
-                    <button type="button" onclick="window.open('https://github.com/new', '_blank')" class="px-3.5 py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-emerald-300 font-bold">
-                        🐙 GitHub Pages (Gratuit)
-                    </button>
-                    <button type="button" onclick="copyFullAppSourceCode()" class="px-3.5 py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-cyan-300 font-bold">
-                        📋 Copier le code seul
-                    </button>
-                    <button type="button" onclick="downloadStandaloneHtmlFile()" class="px-3.5 py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-zinc-300 font-bold">
-                        ⬇ index.html
-                    </button>
-                </div>
-            </div>
-
-            <!-- Guide Safari iOS -->
-            <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3.5 space-y-1.5 text-xs text-zinc-300">
-                <div class="font-extrabold text-white">📲 Étapes 100 % gratuites sur votre iPhone 16 Pro :</div>
-                <ol class="list-decimal list-inside space-y-1 text-[11px] text-zinc-400">
-                    <li>Appuyez sur <strong class="text-emerald-300">« Copier & Ouvrir CodePen (Gratuit) »</strong> ci-dessus (tout le code est déjà copié).</li>
-                    <li>Sur CodePen, touchez la zone <strong class="text-white">HTML</strong> et appuyez sur <strong class="text-white">Coller</strong>.</li>
-                    <li>Appuyez sur <strong class="text-white">Change View → Full Page View</strong> pour profiter du plein écran et du GPS de votre iPhone gratuitement.</li>
-                </ol>
-            </div>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- 10. MODALE CGU & CONFIDENTIALITÉ                                      -->
+    <!-- 9. MODALE CGU & CONFIDENTIALITÉ                                      -->
     <!-- ===================================================================== -->
     <div id="legal-modal" class="hidden fixed inset-0 z-[110] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
         <div class="w-full max-w-lg bg-carbon-900 border border-zinc-800 rounded-3xl p-6 shadow-2xl space-y-4 my-auto">
@@ -1175,7 +891,10 @@
         // =====================================================================
         const STORAGE_KEY = 'apextrack_pro_v3_db';
         const CLOUD_SYNC_BUCKET = 'apextrack-pro-sylvainlolagnier-v1';
-        const CLOUD_SYNC_ENDPOINT = `https://kvdb.io/api/v1/${CLOUD_SYNC_BUCKET}/state`;
+        const CLOUD_SYNC_ENDPOINTS = [
+            `https://kvdb.io/api/v1/${CLOUD_SYNC_BUCKET}/state`,
+            `https://api.jsonstorage.net/v1/json/${CLOUD_SYNC_BUCKET}-state`
+        ];
 
         let db = {
             safetyAccepted: false,
@@ -1193,46 +912,6 @@
         let cloudSyncInFlight = false;
         let cloudSyncDebounce = null;
         let lastCloudPullAt = 0;
-
-        window.downloadStandaloneHtmlFile = function () {
-            try {
-                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'index.html';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                showToast('Fichier index.html téléchargé !', 'success');
-            } catch (e) {
-                showToast('Utilisez « Copier le code complet » si le téléchargement est bloqué.', 'warning');
-            }
-        };
-
-        window.copyFullAppSourceCode = function () {
-            try {
-                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-                const ta = document.createElement('textarea');
-                ta.value = htmlContent;
-                document.body.appendChild(ta);
-                ta.select();
-                document.execCommand('copy');
-                document.body.removeChild(ta);
-                showToast('Code complet copié ! Prêt à coller dans CodePen.', 'success');
-                return true;
-            } catch (e) {
-                showToast('Impossible de copier automatiquement.', 'error');
-                return false;
-            }
-        };
-
-        window.copyCodeAndOpenCodePen = function () {
-            window.copyFullAppSourceCode();
-            window.open('https://codepen.io/pen/', '_blank');
-        };
 
         // Références Cartes Leaflet
         let gpsMap = null;
@@ -1554,52 +1233,44 @@
             if (cloudSyncInFlight) return;
             cloudSyncInFlight = true;
             try {
-                // Récupère d'abord l'état distant pour fusionner sans écraser les autres appareils
-                let latestUsers = db.users;
-                let latestTracks = db.tracks;
-                let latestRuns = db.runs;
-                let latestPosts = db.posts;
-                let latestNotifs = db.notifications;
-                let latestChats = db.chats;
-
-                try {
-                    const getRes = await fetch(CLOUD_SYNC_ENDPOINT, { cache: 'no-store' });
-                    if (getRes.ok) {
-                        const remote = await getRes.json();
-                        if (remote && typeof remote === 'object') {
-                            latestUsers = mergeUsersList(db.users, remote.users);
-                            latestTracks = mergeById(db.tracks, remote.tracks);
-                            latestRuns = mergeById(db.runs, remote.runs);
-                            latestPosts = mergeById(db.posts, remote.posts);
-                            latestNotifs = mergeById(db.notifications, remote.notifications);
-                            latestChats = mergeChatsMap(db.chats, remote.chats);
-                        }
-                    }
-                } catch (e) {}
-
                 const payload = {
-                    users: latestUsers,
-                    tracks: latestTracks,
-                    runs: latestRuns,
-                    posts: latestPosts,
-                    notifications: latestNotifs,
+                    users: db.users,
+                    tracks: db.tracks,
+                    runs: db.runs,
+                    posts: db.posts,
+                    notifications: db.notifications,
                     notifPrefs: db.notifPrefs,
-                    chats: latestChats,
+                    chats: db.chats,
                     updatedAt: Date.now()
                 };
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...db, ...payload }));
+                } catch (e) {}
 
-                const res = await fetch(CLOUD_SYNC_ENDPOINT, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (res.ok) {
-                    updateSyncStatusLabel(`☁️ Temps réel actif (${latestUsers.length} compte(s))`, 'text-emerald-400');
+                let pushed = false;
+                for (const endpoint of CLOUD_SYNC_ENDPOINTS) {
+                    try {
+                        const res = await fetch(endpoint, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (res && res.ok) {
+                            pushed = true;
+                            break;
+                        }
+                    } catch (err) {
+                        // Essayer l'endpoint suivant
+                    }
+                }
+
+                if (pushed) {
+                    updateSyncStatusLabel(`🌐 Synchro en ligne + locale (${payload.users.length} compte(s))`, 'text-emerald-400');
                 } else {
-                    updateSyncStatusLabel('💾 Sauvegardé en local (réseau indisponible)', 'text-amber-300');
+                    updateSyncStatusLabel(`💾 Sauvegarde locale active (${payload.users.length} compte(s))`, 'text-zinc-300');
                 }
             } catch (e) {
-                updateSyncStatusLabel('💾 Sauvegardé en local (mode hors-ligne)', 'text-amber-300');
+                updateSyncStatusLabel('💾 Sauvegarde locale active', 'text-zinc-300');
             } finally {
                 cloudSyncInFlight = false;
             }
@@ -1613,26 +1284,42 @@
 
             cloudSyncInFlight = true;
             try {
-                const res = await fetch(CLOUD_SYNC_ENDPOINT, { cache: 'no-store' });
-                if (res.ok) {
-                    const remote = await res.json();
-                    const changed = mergeRemoteState(remote);
-                    if (changed && db.currentUser) {
+                let pulledRemote = null;
+                for (const endpoint of CLOUD_SYNC_ENDPOINTS) {
+                    try {
+                        const res = await fetch(endpoint, { cache: 'no-store' });
+                        if (res && res.ok) {
+                            const data = await res.json();
+                            if (data && typeof data === 'object' && (Array.isArray(data.users) || Array.isArray(data.runs) || Array.isArray(data.posts))) {
+                                pulledRemote = data;
+                                break;
+                            }
+                        }
+                    } catch (err) {
+                        // Essayer l'endpoint suivant
+                    }
+                }
+
+                if (pulledRemote) {
+                    const hadChanges = mergeRemoteState(pulledRemote);
+                    if (hadChanges && db.currentUser) {
                         refreshHeaderAndProfileUi();
-                        renderGarage();
-                        populateTrackSelectors();
+                        renderFriendsList();
+                        renderChatMessages();
                         renderPaddockPosts();
                         renderLeaderboard();
-                        renderFriendsList();
-                        renderNotificationsList();
+                        populateTrackSelectors();
                     }
-                    updateSyncStatusLabel(`☁️ Temps réel actif (${db.users.length} compte(s))`, 'text-emerald-400');
-                    if (showFeedback) showToast('Données synchronisées entre tous les appareils !', 'success');
-                } else if (showFeedback) {
-                    showToast('Sauvegarde locale active sur cet appareil.', 'info');
+                    updateSyncStatusLabel(`🌐 Synchro en ligne + locale (${db.users.length} compte(s))`, 'text-emerald-400');
+                    if (showFeedback) {
+                        showToast('Synchronisation en ligne et locale terminée !', 'success');
+                    }
+                } else {
+                    updateSyncStatusLabel(`💾 Sauvegarde locale active (${db.users.length} compte(s))`, 'text-zinc-300');
+                    if (showFeedback) {
+                        showToast('Données enregistrées en local (relais en ligne indisponible).', 'info');
+                    }
                 }
-            } catch (e) {
-                if (showFeedback) showToast('Hors-ligne : données conservées localement.', 'warning');
             } finally {
                 cloudSyncInFlight = false;
             }
@@ -1862,6 +1549,20 @@
             };
             db.users.push(newUser);
             return newUser;
+        }
+
+        // Purge les données d'activité d'un compte nouvellement inscrit pour garantir un départ vierge
+        function resetAccountToCleanSlate(userId) {
+            if (!userId) return;
+            db.runs = (db.runs || []).filter(r => r.userId !== userId);
+            db.posts = (db.posts || []).filter(p => p.authorId !== userId);
+            Object.keys(db.chats || {}).forEach(threadKey => {
+                const participants = threadKey.split('__');
+                if (participants.includes(String(userId))) {
+                    delete db.chats[threadKey];
+                }
+            });
+            activeAnalyzedRunId = null;
         }
 
         function logoutCurrentUser() {
@@ -2347,10 +2048,18 @@
             if (sel2) sel2.innerHTML = optionsHtml;
             if (!selectedTrackId && db.tracks.length > 0) selectedTrackId = db.tracks[0].id;
 
+            const userRuns = getCurrentUserRuns();
             const runSel = document.getElementById('analysis-run-select');
             if (runSel) {
-                runSel.innerHTML = db.runs.map(r => `<option value="${r.id}">${r.trackName} • ${formatChronoMs(r.totalMs)}</option>`).join('');
+                runSel.innerHTML = userRuns.length
+                    ? userRuns.map(r => `<option value="${r.id}">${r.trackName} • ${formatChronoMs(r.totalMs)}</option>`).join('')
+                    : `<option value="">Aucun chrono enregistré</option>`;
             }
+        }
+
+        function getCurrentUserRuns() {
+            if (!db.currentUser) return [];
+            return (db.runs || []).filter(r => r.userId === db.currentUser.id);
         }
 
         function onSelectTelemetryTrack(trackId) {
@@ -2595,11 +2304,56 @@
         }
 
         function loadRunIntoAnalysis(runId) {
-            const run = db.runs.find(r => r.id === runId) || db.runs[0];
+            const userRuns = getCurrentUserRuns();
+            const cardsEl = document.getElementById('analysis-summary-cards');
+            const readoutEl = document.getElementById('analysis-hover-readout');
+            const listEl = document.getElementById('analysis-corners-list');
+
+            if (!userRuns.length) {
+                activeAnalyzedRunId = null;
+                if (cardsEl) {
+                    cardsEl.innerHTML = `
+                        <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3">
+                            <div class="text-[10px] text-zinc-500 uppercase">Chrono Total</div>
+                            <div class="text-base font-black text-zinc-500 mt-0.5">--:--.---</div>
+                        </div>
+                        <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3">
+                            <div class="text-[10px] text-zinc-500 uppercase">Vitesse Max</div>
+                            <div class="text-base font-black text-zinc-500 mt-0.5">-- km/h</div>
+                        </div>
+                        <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3">
+                            <div class="text-[10px] text-zinc-500 uppercase">Moyenne</div>
+                            <div class="text-base font-black text-zinc-500 mt-0.5">-- km/h</div>
+                        </div>
+                        <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3">
+                            <div class="text-[10px] text-zinc-500 uppercase">Véhicule</div>
+                            <div class="text-xs font-extrabold text-zinc-500 mt-1 truncate">Aucun run</div>
+                        </div>
+                    `;
+                }
+                if (listEl) {
+                    listEl.innerHTML = `<div class="col-span-full bg-carbon-950 border border-dashed border-zinc-800 rounded-2xl p-6 text-center text-xs text-zinc-400">Aucun chrono ni analyse de virage pour le moment. Lancez un run dans l'onglet <strong>Chrono</strong> pour générer vos courbes et vos points de corde (Apex).</div>`;
+                }
+                if (readoutEl) readoutEl.textContent = 'Aucune donnée de virage';
+                if (analysisSegmentsGroup) analysisSegmentsGroup.clearLayers();
+                if (analysisHoverMarker && analysisMap) {
+                    analysisMap.removeLayer(analysisHoverMarker);
+                    analysisHoverMarker = null;
+                }
+                const canvas = document.getElementById('telemetry-chart-canvas');
+                if (canvas) {
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+                return;
+            }
+
+            const run = userRuns.find(r => r.id === runId) || userRuns[0];
             if (!run) return;
             activeAnalyzedRunId = run.id;
+            const runSel = document.getElementById('analysis-run-select');
+            if (runSel && runSel.value !== run.id) runSel.value = run.id;
 
-            const cardsEl = document.getElementById('analysis-summary-cards');
             cardsEl.innerHTML = `
                 <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3">
                     <div class="text-[10px] text-zinc-500 uppercase">Chrono Total</div>
@@ -2658,8 +2412,8 @@
                 analysisMap.fitBounds(bounds, { padding: [25, 25] });
             }
 
-            const listEl = document.getElementById('analysis-corners-list');
-            listEl.innerHTML = corners.slice(0, 6).map(c => `
+            if (listEl) {
+                listEl.innerHTML = corners.slice(0, 6).map(c => `
                 <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between text-xs">
                     <div>
                         <span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 font-black">Virage V${c.num}</span>
@@ -2671,6 +2425,7 @@
                     </div>
                 </div>
             `).join('');
+            }
 
             drawTelemetrySpeedChart(run.points);
         }
@@ -2719,8 +2474,12 @@
         }
 
         function exportCurrentRunGpx() {
-            const run = db.runs.find(r => r.id === activeAnalyzedRunId) || db.runs[0];
-            if (!run) return;
+            const userRuns = getCurrentUserRuns();
+            const run = userRuns.find(r => r.id === activeAnalyzedRunId) || userRuns[0];
+            if (!run) {
+                showToast('Aucun run à exporter en GPX pour votre compte.', 'warning');
+                return;
+            }
             const trkpts = run.points.map(p => `<trkpt lat="${p.lat}" lon="${p.lng}"></trkpt>`).join('\n');
             const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="ApexTrack Pro"><trk><name>${run.trackName}</name><trkseg>\n${trkpts}\n</trkseg></trk></gpx>`;
             const blob = new Blob([gpx], { type: 'application/gpx+xml' });
@@ -3052,7 +2811,12 @@
             const car = getActiveUserCar();
 
             if (shareContextType === 'run') {
-                const run = db.runs.find(r => r.id === activeAnalyzedRunId) || db.runs[0];
+                const userRuns = getCurrentUserRuns();
+                const run = userRuns.find(r => r.id === activeAnalyzedRunId) || userRuns[0];
+                if (!run) {
+                    showToast('Effectuez d’abord un run chronométré avant de partager un chrono.', 'warning');
+                    return;
+                }
                 db.posts.unshift({
                     id: 'post-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
                     authorId: db.currentUser.id,
@@ -3101,215 +2865,46 @@
         }
 
         function renderLeaderboard() {
-            const trackId = document.getElementById('leaderboard-track-select').value || db.tracks[0].id;
-            const scope = document.getElementById('leaderboard-scope-select').value;
-            const friendIds = new Set([db.currentUser.id, ...(db.currentUser.friends || []).map(f => f.id)]);
+            try {
+                const trackSelect = document.getElementById('leaderboard-track-select');
+                const scopeSelect = document.getElementById('leaderboard-scope-select');
+                const rowsEl = document.getElementById('leaderboard-rows');
+                if (!rowsEl || !db.currentUser || !Array.isArray(db.tracks) || db.tracks.length === 0) {
+                    return;
+                }
 
-            const baseEntries = [
-                { userId: 'fr-lucas', pseudo: 'Lucas_RS', car: 'Mégane 4 RS Trophy-R', ms: 126840 },
-                { userId: 'fr-chloe', pseudo: 'Chloé_Apex', car: 'Porsche 718 Cayman GT4', ms: 127410 },
-                { userId: 'world-1', pseudo: 'Sébastien_WRC', car: 'GR Yaris Rallye', ms: 125190 }
-            ];
+                const trackId = (trackSelect && trackSelect.value) || db.tracks[0].id;
+                const scope = (scopeSelect && scopeSelect.value) || 'all';
+                const friendIds = new Set([db.currentUser.id, ...(db.currentUser.friends || []).map(f => f.id)]);
 
-            db.runs.filter(r => r.trackId === trackId).forEach(r => {
-                baseEntries.push({ userId: r.userId, pseudo: r.userPseudo, car: r.carName, ms: r.totalMs });
-            });
-
-            const rows = baseEntries
-                .filter(e => scope === 'all' || friendIds.has(e.userId))
-                .sort((a, b) => a.ms - b.ms);
-
-            document.getElementById('leaderboard-rows').innerHTML = rows.map((row, idx) => `
-                <div class="bg-carbon-950 border ${row.userId === db.currentUser.id ? 'border-cyan-500/50' : 'border-zinc-800'} rounded-2xl p-3 flex items-center justify-between text-xs">
-                    <div class="flex items-center gap-3">
-                        <span class="w-7 h-7 rounded-xl ${idx === 0 ? 'bg-amber-400 text-zinc-950' : 'bg-carbon-850 text-zinc-300'} font-black flex items-center justify-center">#${idx + 1}</span>
-                        <div>
-                            <div class="font-extrabold text-white">${row.pseudo}</div>
-                            <div class="text-[11px] text-zinc-400">${row.car}</div>
-                        </div>
-                    </div>
-                    <div class="font-mono-tabular font-black text-sm text-emerald-400">${formatChronoMs(row.ms)}</div>
-                </div>
-            `).join('');
-        }
-
-        function initZonesMapIfNeeded() {
-            if (zonesMap || !document.getElementById('popular-zones-map')) return;
-            zonesMap = L.map('popular-zones-map', { zoomControl: false }).setView([44.65, 5.2], 7);
-            createBasemapTileLayer('dark').addTo(zonesMap);
-
-            const zones = [
-                { name: 'Massif du Turini & Vésubie', lat: 43.97, lng: 7.39, count: 42, radius: 9500 },
-                { name: 'Plateau Ardéchois & Lalouvesc', lat: 45.03, lng: 4.43, count: 36, radius: 11000 },
-                { name: 'Secteur Castellet / Sainte-Baume', lat: 43.26, lng: 5.79, count: 58, radius: 8500 }
-            ];
-
-            zones.forEach(z => {
-                L.circle([z.lat, z.lng], {
-                    radius: z.radius,
-                    color: '#00e5ff',
-                    fillColor: '#00e5ff',
-                    fillOpacity: 0.18,
-                    weight: 2
-                }).addTo(zonesMap).bindPopup(`<strong>${z.name}</strong><br>${z.count} pilotes actifs (zone anonymisée)`);
-            });
-
-            document.getElementById('popular-zones-cards').innerHTML = zones.map(z => `
-                <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between text-xs">
-                    <div>
-                        <div class="font-extrabold text-white">${z.name}</div>
-                        <div class="text-[11px] text-zinc-400">${z.count} sessions récentes • Zone floutée</div>
-                    </div>
-                    <button type="button" onclick="switchMainTab('gps'); selectPresetDestination('${z.name}', ${z.lat}, ${z.lng})" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 font-bold">
-                        🧭 Y aller
-                    </button>
-                </div>
-            `).join('');
-        }
-
-        function simulateProximityAlert() {
-            showToast('📍 Suggestion proximité : vous approchez de la zone « Plateau Ardéchois » (3 parcours communautaires).', 'info');
-        }
-
-        // =====================================================================
-        // AMIS (RELIÉS ENTRE VRAIS COMPTES), MESSAGERIE PRIVÉE & NOTIFICATIONS
-        // =====================================================================
-        function getChatThreadKey(userIdA, userIdB) {
-            return [String(userIdA), String(userIdB)].sort().join('__');
-        }
-
-        function copyMyFriendCode() {
-            const code = db.currentUser ? db.currentUser.code : 'APEX-7492';
-            const ta = document.createElement('textarea');
-            ta.value = code;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            showToast(`Code pilote ${code} copié !`, 'success');
-        }
-
-        async function addFriendByQuery() {
-            await syncCloudState(false);
-            const input = document.getElementById('friend-search-input');
-            const val = input.value.trim();
-            if (!val || !db.currentUser) return;
-
-            const normalized = val.toLowerCase();
-            const targetAccount = db.users.find(u =>
-                u.id !== db.currentUser.id && (
-                    u.email.toLowerCase() === normalized ||
-                    u.pseudo.toLowerCase() === normalized ||
-                    (u.code && u.code.toLowerCase() === normalized)
-                )
-            );
-
-            if (!targetAccount) {
-                showToast('Aucun compte pilote trouvé avec cet email, pseudo ou code APEX. Vérifiez que l’ami s’est bien inscrit et synchronisé.', 'warning');
-                return;
-            }
-
-            const alreadyFriend = (db.currentUser.friends || []).some(f => f.id === targetAccount.id || f.email.toLowerCase() === targetAccount.email.toLowerCase());
-            if (alreadyFriend) {
-                showToast(`${targetAccount.pseudo} est déjà dans vos amis !`, 'info');
-                return;
-            }
-
-            const targetCar = targetAccount.cars && targetAccount.cars[0] ? targetAccount.cars[0].name : 'Véhicule Pilote';
-            const myCar = getActiveUserCar() ? getActiveUserCar().name : 'Véhicule Pilote';
-
-            const friendEntryForMe = {
-                id: targetAccount.id,
-                pseudo: targetAccount.pseudo,
-                email: targetAccount.email,
-                code: targetAccount.code,
-                car: targetCar,
-                avatarStyle: targetAccount.avatarStyle || 'helmet',
-                avatarAccent: targetAccount.avatarAccent || '#00e5ff',
-                updatedAt: Date.now()
-            };
-
-            const friendEntryForTarget = {
-                id: db.currentUser.id,
-                pseudo: db.currentUser.pseudo,
-                email: db.currentUser.email,
-                code: db.currentUser.code,
-                car: myCar,
-                avatarStyle: db.currentUser.avatarStyle || 'helmet',
-                avatarAccent: db.currentUser.avatarAccent || '#00e5ff',
-                updatedAt: Date.now()
-            };
-
-            db.currentUser.friends.push(friendEntryForMe);
-            targetAccount.friends = Array.isArray(targetAccount.friends) ? targetAccount.friends : [];
-            const reverseExists = targetAccount.friends.some(f => f.id === db.currentUser.id || f.email.toLowerCase() === db.currentUser.email.toLowerCase());
-            if (!reverseExists) {
-                targetAccount.friends.push(friendEntryForTarget);
-            }
-            targetAccount.updatedAt = Date.now();
-
-            const threadKey = getChatThreadKey(db.currentUser.id, targetAccount.id);
-            if (!db.chats[threadKey]) {
-                db.chats[threadKey] = [
-                    {
-                        id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
-                        senderId: db.currentUser.id,
-                        senderPseudo: db.currentUser.pseudo,
-                        text: `Connexion établie entre ${db.currentUser.pseudo} et ${targetAccount.pseudo} !`,
-                        time: 'Maintenant'
-                    }
+                const baseEntries = [
+                    { userId: 'fr-lucas', pseudo: 'Lucas_RS', car: 'Mégane 4 RS Trophy-R', ms: 126840 },
+                    { userId: 'fr-chloe', pseudo: 'Chloé_Apex', car: 'Porsche 718 Cayman GT4', ms: 127410 },
+                    { userId: 'world-1', pseudo: 'Sébastien_WRC', car: 'GR Yaris Rallye', ms: 125190 }
                 ];
-            }
 
-            input.value = '';
-            persistDatabase(true);
-            renderFriendsList();
-            renderPaddockPosts();
-            showToast(`${targetAccount.pseudo} et ${db.currentUser.pseudo} sont maintenant reliés !`, 'success');
-        }
+                (db.runs || []).filter(r => r.trackId === trackId && r.userId === db.currentUser.id).forEach(r => {
+                    baseEntries.push({ userId: r.userId, pseudo: r.userPseudo, car: r.carName, ms: r.totalMs });
+                });
 
-        function switchFriendsSubTab(sub) {
-            document.getElementById('friends-list-container').classList.toggle('hidden', sub !== 'list');
-            document.getElementById('friends-chat-container').classList.toggle('hidden', sub !== 'chat');
-            document.getElementById('friends-sub-list').className = sub === 'list'
-                ? 'py-2 rounded-xl bg-carbon-800 text-white font-extrabold'
-                : 'py-2 rounded-xl text-zinc-400 hover:text-white font-bold';
-            document.getElementById('friends-sub-chat').className = sub === 'chat'
-                ? 'py-2 rounded-xl bg-carbon-800 text-white font-extrabold'
-                : 'py-2 rounded-xl text-zinc-400 hover:text-white font-bold';
-            if (sub === 'chat') renderChatMessages();
-        }
+                const rows = baseEntries
+                    .filter(e => scope === 'all' || friendIds.has(e.userId))
+                    .sort((a, b) => a.ms - b.ms);
 
-        function renderFriendsList() {
-            const friends = (db.currentUser && db.currentUser.friends) || [];
-            document.getElementById('friends-count-badge').textContent = friends.length;
-
-            if (!friends.length) {
-                document.getElementById('friends-list-container').innerHTML = `<div class="bg-carbon-950 border border-dashed border-zinc-800 rounded-2xl p-6 text-center text-xs text-zinc-400">Aucun ami relié pour l’instant. Inscrivez un second compte sur un autre appareil ou onglet, puis ajoutez-le par son email, son pseudo ou son code APEX.</div>`;
-            } else {
-                document.getElementById('friends-list-container').innerHTML = friends.map(f => `
-                    <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+                rowsEl.innerHTML = rows.map((row, idx) => `
+                    <div class="bg-carbon-950 border ${row.userId === db.currentUser.id ? 'border-cyan-500/50' : 'border-zinc-800'} rounded-2xl p-3 flex items-center justify-between text-xs">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl overflow-hidden bg-carbon-900 flex items-center justify-center">
-                                ${buildAvatarSvg(f.avatarStyle, f.avatarAccent)}
-                            </div>
+                            <span class="w-7 h-7 rounded-xl ${idx === 0 ? 'bg-amber-400 text-zinc-950' : 'bg-carbon-850 text-zinc-300'} font-black flex items-center justify-center">#${idx + 1}</span>
                             <div>
-                                <div class="font-extrabold text-white">${f.pseudo} <span class="text-[10px] text-zinc-500 font-mono-tabular">${f.code}</span></div>
-                                <div class="text-[11px] text-zinc-400">🏎️ ${f.car}</div>
+                                <div class="font-extrabold text-white">${row.pseudo}</div>
+                                <div class="text-[11px] text-zinc-400">${row.car}</div>
                             </div>
                         </div>
-                        <button type="button" onclick="openChatWithFriend('${f.id}')" class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold">
-                            💬 Message
-                        </button>
+                        <div class="font-mono-tabular font-black text-sm text-emerald-400">${formatChronoMs(row.ms)}</div>
                     </div>
                 `).join('');
-            }
-
-            const chatSel = document.getElementById('chat-friend-select');
-            if (chatSel) {
-                const prevVal = chatSel.value;
-                chatSel.innerHTML = friends.map(f => `<option value="${f.id}">${f.pseudo}</option>`).join('');
-                if (prevVal && friends.some(f => f.id === prevVal)) chatSel.value = prevVal;
+            } catch (err) {
+                showToast('Impossible de rafraîchir le classement pour le moment.', 'warning');
             }
         }
 
@@ -3320,24 +2915,97 @@
             renderChatMessages();
         }
 
-        function renderChatMessages() {
-            const sel = document.getElementById('chat-friend-select');
-            const box = document.getElementById('chat-messages-box');
-            if (!sel || !box || !db.currentUser) return;
-            const fid = sel.value;
-            if (!fid) {
-                box.innerHTML = `<div class="text-xs text-zinc-400 text-center py-8">Ajoutez un ami pour démarrer une discussion privée.</div>`;
+        function switchFriendsSubTab(sub) {
+            const listPanel = document.getElementById('friends-list-panel');
+            const chatPanel = document.getElementById('friends-chat-panel');
+            const btnList = document.getElementById('friends-tab-list');
+            const btnChat = document.getElementById('friends-tab-chat');
+
+            if (listPanel) listPanel.classList.toggle('hidden', sub !== 'list');
+            if (chatPanel) chatPanel.classList.toggle('hidden', sub !== 'chat');
+
+            if (btnList) {
+                btnList.className = sub === 'list'
+                    ? 'py-2 px-3 rounded-xl bg-carbon-800 text-white font-extrabold transition'
+                    : 'py-2 px-3 rounded-xl text-zinc-400 hover:text-white font-bold transition';
+            }
+            if (btnChat) {
+                btnChat.className = sub === 'chat'
+                    ? 'py-2 px-3 rounded-xl bg-carbon-800 text-white font-extrabold transition'
+                    : 'py-2 px-3 rounded-xl text-zinc-400 hover:text-white font-bold transition';
+            }
+
+            if (sub === 'chat') {
+                renderChatMessages();
+            }
+        }
+
+        function getChatThreadKey(userA, userB) {
+            return [String(userA || ''), String(userB || '')].sort().join('__');
+        }
+
+        function renderFriendsList() {
+            const listEl = document.getElementById('friends-list-container');
+            const chatSelect = document.getElementById('chat-friend-select');
+            if (!db.currentUser) return;
+
+            const friends = Array.isArray(db.currentUser.friends) ? db.currentUser.friends : [];
+
+            if (chatSelect) {
+                chatSelect.innerHTML = friends.length
+                    ? friends.map(f => `<option value="${f.id}">${f.pseudo} (${f.code || 'AMI'})</option>`).join('')
+                    : `<option value="">Ajoutez un ami pour discuter</option>`;
+            }
+
+            if (!listEl) return;
+
+            if (!friends.length) {
+                listEl.innerHTML = `<div class="bg-carbon-950 border border-dashed border-zinc-800 rounded-2xl p-5 text-center text-xs text-zinc-400">Aucun ami enregistré pour le moment. Partagez votre code <strong class="text-cyan-300">${db.currentUser.code}</strong> ou saisissez le code/email d'un ami ci-dessus.</div>`;
                 return;
             }
-            const threadKey = getChatThreadKey(db.currentUser.id, fid);
-            const msgs = db.chats[threadKey] || db.chats[fid] || [];
-            box.innerHTML = msgs.map(m => {
-                const isMe = m.senderId === db.currentUser.id || m.sender === 'me';
+
+            listEl.innerHTML = friends.map(f => `
+                <div class="bg-carbon-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-xl overflow-hidden bg-carbon-900 shrink-0">
+                            ${buildAvatarSvg(f.avatarStyle || 'helmet', f.avatarAccent || '#00e5ff')}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-white truncate">${f.pseudo}</div>
+                            <div class="text-[10px] text-cyan-300 font-mono-tabular">${f.code || f.email || ''}</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openChatWithFriend('${f.id}')" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-bold shrink-0">💬 Chat</button>
+                </div>
+            `).join('');
+        }
+
+        function renderChatMessages() {
+            const box = document.getElementById('chat-messages-box');
+            const sel = document.getElementById('chat-friend-select');
+            if (!box || !db.currentUser) return;
+
+            const friendId = sel ? sel.value : '';
+            if (!friendId) {
+                box.innerHTML = `<div class="text-xs text-zinc-500 text-center py-8">Sélectionnez un ami pour afficher la discussion.</div>`;
+                return;
+            }
+
+            const threadKey = getChatThreadKey(db.currentUser.id, friendId);
+            const messages = Array.isArray(db.chats[threadKey]) ? db.chats[threadKey] : [];
+
+            if (!messages.length) {
+                box.innerHTML = `<div class="text-xs text-zinc-500 text-center py-8">Aucun message pour l'instant. Envoyez le premier message !</div>`;
+                return;
+            }
+
+            box.innerHTML = messages.map(m => {
+                const isMine = m.senderId === db.currentUser.id;
                 return `
-                    <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
-                        <div class="max-w-[80%] px-3 py-2 rounded-2xl text-xs ${isMe ? 'bg-cyan-500 text-zinc-950 font-semibold' : 'bg-carbon-850 text-zinc-200'}">
+                    <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-[80%] px-3 py-2 rounded-2xl text-xs ${isMine ? 'bg-cyan-500 text-zinc-950 font-semibold' : 'bg-carbon-850 text-zinc-200 border border-zinc-800'}">
                             <div>${m.text}</div>
-                            <div class="text-[9px] opacity-70 mt-0.5 text-right">${m.senderPseudo ? m.senderPseudo + ' • ' : ''}${m.time}</div>
+                            <div class="text-[9px] opacity-70 mt-1 text-right">${m.time || ''}</div>
                         </div>
                     </div>
                 `;
@@ -3345,32 +3013,125 @@
             box.scrollTop = box.scrollHeight;
         }
 
-        async function sendDirectMessage(e) {
-            e.preventDefault();
-            const sel = document.getElementById('chat-friend-select');
+        function sendDirectMessage(e) {
+            if (e) e.preventDefault();
             const input = document.getElementById('chat-message-input');
-            const fid = sel.value;
-            const text = input.value.trim();
-            if (!fid || !text || !db.currentUser) return;
+            const sel = document.getElementById('chat-friend-select');
+            if (!input || !sel || !db.currentUser) return;
 
-            const threadKey = getChatThreadKey(db.currentUser.id, fid);
-            if (!db.chats[threadKey]) db.chats[threadKey] = [];
+            const friendId = sel.value;
+            const text = input.value.trim();
+            if (!friendId) {
+                showToast('Sélectionnez d’abord un ami dans la liste.', 'warning');
+                return;
+            }
+            if (!text) return;
+
+            const threadKey = getChatThreadKey(db.currentUser.id, friendId);
+            if (!Array.isArray(db.chats[threadKey])) db.chats[threadKey] = [];
+            const nowTime = new Date().toTimeString().slice(0, 5);
+
             db.chats[threadKey].push({
                 id: 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
                 senderId: db.currentUser.id,
                 senderPseudo: db.currentUser.pseudo,
                 text,
-                time: new Date().toTimeString().slice(0, 5)
+                time: nowTime,
+                updatedAt: Date.now()
             });
+
             input.value = '';
             persistDatabase(true);
             renderChatMessages();
-            await pushStateToCloud();
+        }
+
+        function initZonesMapIfNeeded() {
+            if (!zonesMap && document.getElementById('zones-map-canvas')) {
+                zonesMap = L.map('zones-map-canvas', {
+                    zoomControl: false,
+                    worldCopyJump: true,
+                    inertia: true
+                }).setView([44.5, 5.5], 7);
+                createBasemapTileLayer('roadmap').addTo(zonesMap);
+
+                const zones = [
+                    { name: 'Circuit Paul Ricard', lat: 43.2506, lng: 5.7917, info: 'Circuit homologué • Zone active' },
+                    { name: 'Col du Turini', lat: 43.9772, lng: 7.3917, info: 'Col de montagne • Zone active' },
+                    { name: 'Saint-Agrève — Lalouvesc', lat: 45.0114, lng: 4.3961, info: 'Route de montagne • Zone active' }
+                ];
+                zones.forEach(z => {
+                    L.circleMarker([z.lat, z.lng], {
+                        radius: 10,
+                        color: '#00e5ff',
+                        fillColor: '#00e5ff',
+                        fillOpacity: 0.35
+                    }).addTo(zonesMap).bindPopup(`<strong>${z.name}</strong><br>${z.info}`);
+                });
+            }
+        }
+
+        function addFriendByQuery() {
+            const input = document.getElementById('add-friend-query-input');
+            if (!input || !db.currentUser) return;
+            const query = input.value.trim();
+            if (!query) {
+                showToast('Saisissez un code APEX-XXXX, un email ou un pseudo.', 'warning');
+                return;
+            }
+
+            const qLower = query.toLowerCase();
+            const target = db.users.find(u =>
+                u.id !== db.currentUser.id && (
+                    (u.code && u.code.toLowerCase() === qLower) ||
+                    (u.email && u.email.toLowerCase() === qLower) ||
+                    (u.pseudo && u.pseudo.toLowerCase() === qLower)
+                )
+            );
+
+            if (!target) {
+                showToast(`Aucun pilote trouvé pour « ${query} » sur cet appareil.`, 'warning');
+                return;
+            }
+
+            if (!Array.isArray(db.currentUser.friends)) db.currentUser.friends = [];
+            if (!db.currentUser.friends.some(f => f.id === target.id)) {
+                db.currentUser.friends.push({
+                    id: target.id,
+                    pseudo: target.pseudo,
+                    code: target.code,
+                    email: target.email,
+                    avatarStyle: target.avatarStyle || 'helmet',
+                    avatarAccent: target.avatarAccent || '#00e5ff'
+                });
+            }
+
+            if (!Array.isArray(target.friends)) target.friends = [];
+            if (!target.friends.some(f => f.id === db.currentUser.id)) {
+                target.friends.push({
+                    id: db.currentUser.id,
+                    pseudo: db.currentUser.pseudo,
+                    code: db.currentUser.code,
+                    email: db.currentUser.email,
+                    avatarStyle: db.currentUser.avatarStyle || 'helmet',
+                    avatarAccent: db.currentUser.avatarAccent || '#00e5ff'
+                });
+            }
+
+            input.value = '';
+            persistDatabase(true);
+            renderFriendsList();
+            renderPaddockPosts();
+            renderLeaderboard();
+            showToast(`${target.pseudo} ajouté à votre liste d'amis !`, 'success');
         }
 
         // Notifications cliquables
         function toggleNotificationsDrawer() {
             const drawer = document.getElementById('notifications-drawer');
+            if (!drawer) {
+                showToast('Tiroir de notifications indisponible sur cette vue.', 'info');
+                return;
+            }
             drawer.classList.toggle('hidden');
             renderNotificationsList();
         }
@@ -3529,52 +3290,6 @@
         }
 
         // =====================================================================
-        // MODE BÊTA IPHONE 16 PRO
-        // =====================================================================
-        function openIphoneBetaModal() {
-            const modal = document.getElementById('iphone-beta-modal');
-            modal.classList.remove('hidden');
-
-            const diag = document.getElementById('iphone-beta-diagnostics');
-            diag.innerHTML = `
-                <div class="bg-carbon-950 border border-zinc-800 rounded-xl p-2.5">
-                    <div class="text-[10px] text-zinc-500">ÉCRAN</div>
-                    <div class="font-bold text-white mt-0.5">${window.innerWidth}×${window.innerHeight}</div>
-                </div>
-                <div class="bg-carbon-950 border border-zinc-800 rounded-xl p-2.5">
-                    <div class="text-[10px] text-zinc-500">PROTOCOLE</div>
-                    <div class="font-bold text-cyan-300 mt-0.5">${window.location.protocol.replace(':', '')}</div>
-                </div>
-                <div class="bg-carbon-950 border border-zinc-800 rounded-xl p-2.5">
-                    <div class="text-[10px] text-zinc-500">GPS API</div>
-                    <div class="font-bold text-emerald-400 mt-0.5">${'geolocation' in navigator ? 'Prêt' : 'Absent'}</div>
-                </div>
-            `;
-
-            const protoInfo = document.getElementById('beta-protocol-info');
-            if (window.location.protocol === 'file:') {
-                protoInfo.textContent = 'Ouvert en fichier local (file://) : utilisez CodePen ou GitHub Pages (100 % gratuits) pour activer le GPS réel sur iPhone.';
-            } else {
-                protoInfo.textContent = 'Contexte web actif : prêt pour le GPS téléphone et l’ajout à l’écran d’accueil Safari.';
-            }
-        }
-
-        function closeIphoneBetaModal() {
-            document.getElementById('iphone-beta-modal').classList.add('hidden');
-        }
-
-        function toggleIphone16Frame() {
-            document.body.classList.toggle('iphone16-frame-active');
-            const active = document.body.classList.contains('iphone16-frame-active');
-            document.getElementById('btn-toggle-iphone-frame').textContent = active ? 'Quitter Cadre 16 Pro' : 'Activer Cadre 16 Pro';
-            setTimeout(() => {
-                if (gpsMap) gpsMap.invalidateSize();
-                if (liveMap) liveMap.invalidateSize();
-                if (analysisMap) analysisMap.invalidateSize();
-            }, 120);
-        }
-
-        // =====================================================================
         // UTILITAIRES MATH / TEMPS & DÉMARRAGE
         // =====================================================================
         function formatChronoMs(ms) {
@@ -3627,10 +3342,10 @@
             restoreDatabase();
             syncCloudState(false);
             setInterval(() => {
-                if (db.currentUser) syncCloudState(false);
+                syncCloudState(false);
             }, 6000);
             document.addEventListener('visibilitychange', () => {
-                if (!document.hidden && db.currentUser) {
+                if (!document.hidden) {
                     syncCloudState(false);
                 }
             });
