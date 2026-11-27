@@ -673,6 +673,7 @@
                     <div class="flex items-center gap-2">
                         <button type="button" onclick="syncCloudState(true)" class="px-3 py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-zinc-700 text-xs font-bold text-cyan-300">💾 Sauvegarder</button>
                         <button type="button" onclick="logoutCurrentUser()" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-xs font-bold text-red-300">Déconnexion</button>
+                        <button type="button" onclick="openDeleteAccountModal()" class="px-3 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/50 text-xs font-extrabold text-red-200">🗑️ Supprimer</button>
                     </div>
                 </div>
 
@@ -878,6 +879,31 @@
     </div>
 
     <!-- ===================================================================== -->
+    <!-- 10. MODALE DE CONFIRMATION DE SUPPRESSION DE COMPTE PILOTE            -->
+    <!-- ===================================================================== -->
+    <div id="delete-account-modal" class="hidden fixed inset-0 z-[115] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md bg-carbon-900 border border-red-500/40 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-white flex items-center gap-2">
+                    <span>🗑️</span> Supprimer mon compte pilote
+                </h3>
+                <button type="button" onclick="closeDeleteAccountModal()" class="w-8 h-8 rounded-xl bg-carbon-800 text-zinc-300 font-bold">✕</button>
+            </div>
+            <p class="text-xs text-zinc-300 leading-relaxed">
+                Cette action supprime définitivement votre compte (<strong id="delete-account-target-label" class="text-white">Pilote</strong>), votre garage, vos chronos, vos publications et vos messages associés.
+            </p>
+            <div>
+                <label class="block text-[10px] font-bold text-zinc-400 uppercase mb-1">Tapez SUPPRIMER pour confirmer</label>
+                <input id="delete-account-confirm-input" type="text" placeholder="SUPPRIMER" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-zinc-700 focus:border-red-500 outline-none text-xs font-bold text-white">
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeDeleteAccountModal()" class="flex-1 py-2.5 rounded-2xl bg-carbon-850 hover:bg-carbon-800 text-zinc-300 font-bold text-xs">Annuler</button>
+                <button type="button" onclick="confirmDeleteCurrentAccount()" class="flex-1 py-2.5 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs">Confirmer la suppression</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
     <!-- 11. CONTENEUR NOTIFICATIONS TOAST                                     -->
     <!-- ===================================================================== -->
     <div id="toast-container" class="fixed top-20 right-3 left-3 sm:left-auto sm:w-80 z-[120] space-y-2 pointer-events-none"></div>
@@ -892,11 +918,8 @@
         const STORAGE_KEY = 'apextrack_pro_v3_db';
         const FIREBASE_DB_URL = 'https://apex-track-pro-cddb8-default-rtdb.europe-west1.firebasedatabase.app';
         const FIREBASE_STATE_URL = `${FIREBASE_DB_URL}/apextrack_state.json`;
-        const CLOUD_SYNC_BUCKET = 'apextrack-pro-sylvainlolagnier-v1';
         const CLOUD_SYNC_ENDPOINTS = [
-            FIREBASE_STATE_URL,
-            `https://kvdb.io/api/v1/${CLOUD_SYNC_BUCKET}/state`,
-            `https://api.jsonstorage.net/v1/json/${CLOUD_SYNC_BUCKET}-state`
+            FIREBASE_STATE_URL
         ];
 
         let db = {
@@ -1581,6 +1604,60 @@
             showToast('Vous êtes déconnecté. Connectez-vous ou inscrivez-vous.', 'info');
         }
 
+        function openDeleteAccountModal() {
+            if (!db.currentUser) return;
+            const label = document.getElementById('delete-account-target-label');
+            const input = document.getElementById('delete-account-confirm-input');
+            if (label) label.textContent = `${db.currentUser.pseudo} (${db.currentUser.email})`;
+            if (input) input.value = '';
+            document.getElementById('delete-account-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteAccountModal() {
+            const modal = document.getElementById('delete-account-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function confirmDeleteCurrentAccount() {
+            if (!db.currentUser) return;
+            const input = document.getElementById('delete-account-confirm-input');
+            const typed = (input ? input.value : '').trim().toUpperCase();
+            if (typed !== 'SUPPRIMER') {
+                showToast('Veuillez saisir SUPPRIMER pour confirmer la suppression du compte.', 'warning');
+                return;
+            }
+
+            const targetUser = db.currentUser;
+            const targetId = targetUser.id;
+            const targetEmail = (targetUser.email || '').toLowerCase();
+
+            // Retirer le compte de la liste des utilisateurs et nettoyer ses relations/données
+            db.users = (db.users || [])
+                .filter(u => u.id !== targetId && (u.email || '').toLowerCase() !== targetEmail)
+                .map(u => ({
+                    ...u,
+                    friends: Array.isArray(u.friends)
+                        ? u.friends.filter(f => f.id !== targetId && ((f.email || '').toLowerCase() !== targetEmail))
+                        : [],
+                    updatedAt: Date.now()
+                }));
+
+            resetAccountToCleanSlate(targetId);
+            db.currentUser = null;
+            db.updatedAt = Date.now();
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            } catch (e) {}
+
+            closeDeleteAccountModal();
+            clearAuthFeedback();
+            switchAuthTab('register');
+            document.getElementById('auth-modal').classList.remove('hidden');
+            pushStateToCloud();
+            showToast('Votre compte pilote a bien été supprimé.', 'success');
+        }
+
         // =====================================================================
         // INITIALISATION POST-CONNEXION & NAVIGATION ONGLETS
         // =====================================================================
@@ -1659,16 +1736,17 @@
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify(payload)
                         });
-                        if (res && res.ok) {
+                        if (res && (res.ok || res.status === 204)) {
                             pushed = true;
                             break;
                         }
                         if (isFirebase && res) {
-                            lastErrorDetail = `Firebase HTTP ${res.status} (vérifier Règles)`;
+                            lastErrorDetail = `Firebase HTTP ${res.status} (${FIREBASE_DB_URL})`;
                         }
                     } catch (err) {
                         if (endpoint.includes('firebasedatabase.app')) {
-                            lastErrorDetail = 'Firebase inaccessible';
+                            const errMsg = err && err.message ? err.message : 'Erreur réseau';
+                            lastErrorDetail = `Firebase (${errMsg}) • ${FIREBASE_DB_URL}`;
                         }
                     }
                 }
@@ -1696,23 +1774,36 @@
             try {
                 let pulledRemote = null;
                 let firebaseStatus = '';
+                let sawEmptyRemoteOk = false;
+
                 for (const endpoint of CLOUD_SYNC_ENDPOINTS) {
                     try {
                         const res = await fetch(endpoint, { cache: 'no-store' });
                         const isFirebase = endpoint.includes('firebasedatabase.app');
-                        if (res && res.ok) {
-                            const data = await res.json();
+                        if (res && (res.ok || res.status === 204)) {
+                            if (res.status === 204) {
+                                if (isFirebase) firebaseStatus = 'OK (204)';
+                                sawEmptyRemoteOk = true;
+                                break;
+                            }
+                            const rawText = await res.text();
+                            const data = rawText ? JSON.parse(rawText) : null;
                             if (data && typeof data === 'object' && (Array.isArray(data.users) || Array.isArray(data.runs) || Array.isArray(data.posts))) {
                                 pulledRemote = data;
                                 if (isFirebase) firebaseStatus = 'OK';
                                 break;
+                            } else if (data === null) {
+                                if (isFirebase) firebaseStatus = 'OK (base vide)';
+                                sawEmptyRemoteOk = true;
+                                break;
                             }
                         } else if (isFirebase && res) {
-                            firebaseStatus = `HTTP ${res.status}`;
+                            firebaseStatus = `HTTP ${res.status} (${FIREBASE_DB_URL})`;
                         }
                     } catch (err) {
                         if (endpoint.includes('firebasedatabase.app')) {
-                            firebaseStatus = 'Erreur réseau';
+                            const errMsg = err && err.message ? err.message : 'Erreur réseau';
+                            firebaseStatus = `Erreur (${errMsg}) • ${FIREBASE_DB_URL}`;
                         }
                     }
                 }
@@ -1731,11 +1822,16 @@
                     if (showFeedback) {
                         showToast('Synchronisation Firebase et locale terminée !', 'success');
                     }
+                } else if (sawEmptyRemoteOk) {
+                    await pushStateToCloud();
+                    if (showFeedback) {
+                        showToast('Base Firebase initialisée et synchronisée avec la sauvegarde locale !', 'success');
+                    }
                 } else {
-                    const fbInfo = firebaseStatus ? ` • Firebase ${firebaseStatus}` : '';
+                    const fbInfo = firebaseStatus ? ` • ${firebaseStatus}` : '';
                     updateSyncStatusLabel(`💾 Sauvegarde locale active (${db.users.length} compte(s))${fbInfo}`, 'text-amber-300');
                     if (showFeedback) {
-                        showToast(`Données enregistrées en local${fbInfo} (relais en ligne indisponible).`, 'info');
+                        showToast(`Sauvegarde locale active${fbInfo}.`, 'info');
                     }
                 }
             } finally {
@@ -1746,7 +1842,7 @@
         function setMapBasemap(target, style) {
             if (target === 'gps' && gpsMap) {
                 if (gpsBasemapLayer) gpsMap.removeLayer(gpsBasemapLayer);
-                gpsBasemapLayer = createBasemapTileLayer(style).addTo(gpsMap);
+                gpsBasemapLayer = attachBasemapWithFallback(gpsMap, style);
                 ['roadmap', 'hybrid', 'dark'].forEach(s => {
                     const btn = document.getElementById('gps-layer-' + s);
                     if (btn) {
@@ -1757,10 +1853,10 @@
                 });
             } else if (target === 'live' && liveMap) {
                 if (liveBasemapLayer) liveMap.removeLayer(liveBasemapLayer);
-                liveBasemapLayer = createBasemapTileLayer(style).addTo(liveMap);
+                liveBasemapLayer = attachBasemapWithFallback(liveMap, style);
             } else if (target === 'analysis' && analysisMap) {
                 if (analysisBasemapLayer) analysisMap.removeLayer(analysisBasemapLayer);
-                analysisBasemapLayer = createBasemapTileLayer(style).addTo(analysisMap);
+                analysisBasemapLayer = attachBasemapWithFallback(analysisMap, style);
             }
         }
 
@@ -2759,6 +2855,187 @@
             }
         }
 
+        // Construit la couche de tuiles cartographiques selon le style demandé ('roadmap' | 'hybrid' | 'dark')
+        function createBasemapTileLayer(style = 'roadmap', fallbackIndex = 0) {
+            if (typeof L === 'undefined') return null;
+
+            const roadmapProviders = [
+                {
+                    url: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+                },
+                {
+                    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap' }
+                },
+                {
+                    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; Esri' }
+                },
+                {
+                    url: 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+                }
+            ];
+
+            const darkProviders = [
+                {
+                    url: 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+                },
+                {
+                    url: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+                }
+            ];
+
+            const hybridProviders = [
+                {
+                    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; Esri' }
+                },
+                {
+                    url: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+                }
+            ];
+
+            const list = style === 'hybrid'
+                ? hybridProviders
+                : (style === 'dark' ? darkProviders : roadmapProviders);
+
+            const provider = list[Math.min(fallbackIndex, list.length - 1)];
+            return L.tileLayer(provider.url, provider.options);
+        }
+
+        function attachBasemapWithFallback(mapInstance, style = 'roadmap', fallbackIndex = 0) {
+            const layer = createBasemapTileLayer(style, fallbackIndex);
+            if (!layer || !mapInstance) return layer;
+
+            const providersCount = style === 'roadmap' ? 4 : 2;
+            let loadedTiles = 0;
+            let switched = false;
+
+            const switchToNextProvider = () => {
+                if (switched) return;
+                switched = true;
+                clearTimeout(fallbackTimer);
+                try {
+                    mapInstance.removeLayer(layer);
+                } catch (e) {}
+                const nextLayer = attachBasemapWithFallback(mapInstance, style, fallbackIndex + 1);
+                if (mapInstance === gpsMap) gpsBasemapLayer = nextLayer;
+                else if (mapInstance === liveMap) liveBasemapLayer = nextLayer;
+                else if (mapInstance === analysisMap) analysisBasemapLayer = nextLayer;
+            };
+
+            layer.on('tileload', () => {
+                loadedTiles++;
+                clearTimeout(fallbackTimer);
+            });
+
+            // Bascule dès la première tuile en erreur si aucune tuile n'a encore été chargée
+            layer.on('tileerror', () => {
+                if (loadedTiles === 0 && fallbackIndex + 1 < providersCount) {
+                    switchToNextProvider();
+                }
+            });
+
+            // Secours automatique si le serveur met plus de 2,5s à répondre
+            const fallbackTimer = setTimeout(() => {
+                if (loadedTiles === 0 && fallbackIndex + 1 < providersCount) {
+                    switchToNextProvider();
+                }
+            }, 2500);
+
+            layer.addTo(mapInstance);
+            return layer;
+        }
+
+        // Initialise les cartes Leaflet des vues GPS, Télémétrie et Analyse
+        function initAllLeafletMaps() {
+            if (typeof L === 'undefined') return;
+
+            try {
+                const gpsEl = document.getElementById('gps-map-canvas');
+                if (gpsEl && !gpsMap) {
+                    gpsMap = L.map('gps-map-canvas', {
+                        zoomControl: false,
+                        worldCopyJump: true,
+                        inertia: true
+                    }).setView([gpsCurrentPos.lat, gpsCurrentPos.lng], 15);
+
+                    gpsBasemapLayer = attachBasemapWithFallback(gpsMap, 'roadmap');
+
+                    gpsUserMarker = L.circleMarker([gpsCurrentPos.lat, gpsCurrentPos.lng], {
+                        radius: 8,
+                        color: '#090a0d',
+                        weight: 2,
+                        fillColor: '#00e5ff',
+                        fillOpacity: 1
+                    }).addTo(gpsMap);
+
+                    gpsAccuracyCircle = L.circle([gpsCurrentPos.lat, gpsCurrentPos.lng], {
+                        radius: 15,
+                        color: '#00e5ff',
+                        weight: 1,
+                        fillColor: '#00e5ff',
+                        fillOpacity: 0.12
+                    }).addTo(gpsMap);
+
+                    gpsMap.on('dragstart', () => {
+                        gpsUserManualPanLock = true;
+                    });
+                } else if (gpsMap) {
+                    gpsMap.invalidateSize();
+                }
+            } catch (e) {
+                // Eviter de bloquer l'initialisation des autres vues si une carte échoue
+            }
+
+            try {
+                const liveEl = document.getElementById('live-telemetry-map');
+                if (liveEl && !liveMap) {
+                    liveMap = L.map('live-telemetry-map', {
+                        zoomControl: false,
+                        worldCopyJump: true,
+                        inertia: true
+                    }).setView([gpsCurrentPos.lat, gpsCurrentPos.lng], 14);
+
+                    liveBasemapLayer = attachBasemapWithFallback(liveMap, 'roadmap');
+
+                    liveMarkersGroup = L.layerGroup().addTo(liveMap);
+
+                    liveMap.on('click', (ev) => {
+                        if (!mapClickDrawMode) return;
+                        captureDraftPoints.push({ lat: ev.latlng.lat, lng: ev.latlng.lng });
+                        updateCaptureDraftVisuals();
+                    });
+
+                    drawSelectedTrackOnLiveMap();
+                } else if (liveMap) {
+                    liveMap.invalidateSize();
+                }
+            } catch (e) {}
+
+            try {
+                const analysisEl = document.getElementById('analysis-map-canvas');
+                if (analysisEl && !analysisMap) {
+                    analysisMap = L.map('analysis-map-canvas', {
+                        zoomControl: false,
+                        worldCopyJump: true,
+                        inertia: true
+                    }).setView([gpsCurrentPos.lat, gpsCurrentPos.lng], 14);
+
+                    analysisBasemapLayer = attachBasemapWithFallback(analysisMap, 'roadmap');
+
+                    analysisSegmentsGroup = L.layerGroup().addTo(analysisMap);
+                } else if (analysisMap) {
+                    analysisMap.invalidateSize();
+                }
+            } catch (e) {}
+        }
+
         function setFeedVisibilityFilter(filter) {
             feedVisibilityFilter = filter;
             document.getElementById('feed-filter-all').className = filter === 'all'
@@ -3088,7 +3365,7 @@
                     worldCopyJump: true,
                     inertia: true
                 }).setView([44.5, 5.5], 7);
-                createBasemapTileLayer('roadmap').addTo(zonesMap);
+                attachBasemapWithFallback(zonesMap, 'roadmap');
 
                 const zones = [
                     { name: 'Circuit Paul Ricard', lat: 43.2506, lng: 5.7917, info: 'Circuit homologué • Zone active' },
