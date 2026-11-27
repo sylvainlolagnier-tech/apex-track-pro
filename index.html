@@ -47,7 +47,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
 
-    <!-- Leaflet CSS & JS (Cartographie Google Maps / Satellite / Plan / Nuit) -->
+    <!-- Leaflet CSS & JS (Cartographie sans clé API obligatoire) -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
@@ -423,7 +423,7 @@
             <div class="relative bg-carbon-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl">
                 <div class="p-2.5 bg-carbon-950/95 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-1 bg-carbon-900 p-1 rounded-xl border border-zinc-800 text-[11px]">
-                        <button type="button" onclick="setMapBasemap('gps', 'roadmap')" id="gps-layer-roadmap" class="px-2.5 py-1 rounded-lg bg-cyan-500 text-zinc-950 font-extrabold transition">Google Plan</button>
+                        <button type="button" onclick="setMapBasemap('gps', 'roadmap')" id="gps-layer-roadmap" class="px-2.5 py-1 rounded-lg bg-cyan-500 text-zinc-950 font-extrabold transition">Plan</button>
                         <button type="button" onclick="setMapBasemap('gps', 'hybrid')" id="gps-layer-hybrid" class="px-2.5 py-1 rounded-lg text-zinc-300 hover:text-white font-bold transition">Satellite</button>
                         <button type="button" onclick="setMapBasemap('gps', 'dark')" id="gps-layer-dark" class="px-2.5 py-1 rounded-lg text-zinc-300 hover:text-white font-bold transition">Nuit</button>
                     </div>
@@ -954,8 +954,8 @@
         let gpsDestination = null;
         let gpsRoutePoints = [];
         let gpsUserManualPanLock = false;
-
-        let liveMap = null;
+        let gpsFallbackTimer = null;
+        let gpsHasFix = false;
         let liveBasemapLayer = null;
         let liveTrackPolyline = null;
         let liveMarkersGroup = null;
@@ -1893,6 +1893,12 @@
         }
 
         function applyGpsFixToMap(pos, statusEl) {
+            if (!pos || !pos.coords) return;
+            if (gpsFallbackTimer) {
+                clearTimeout(gpsFallbackTimer);
+                gpsFallbackTimer = null;
+            }
+            gpsHasFix = true;
             gpsCurrentPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
             const speedKmh = (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed) && pos.coords.speed >= 0)
                 ? Math.round(pos.coords.speed * 3.6)
@@ -1924,11 +1930,42 @@
                 showToast('Géolocalisation non supportée par ce navigateur.', 'error');
                 return;
             }
+            if (window.isSecureContext === false && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                showToast('Le GPS du smartphone exige une connexion sécurisée HTTPS (ex. GitHub Pages).', 'warning');
+            }
             gpsUserManualPanLock = false;
+            gpsHasFix = false;
             if (statusEl) statusEl.textContent = 'Recherche position GPS...';
-            if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+            if (gpsWatchId !== null) {
+                navigator.geolocation.clearWatch(gpsWatchId);
+                gpsWatchId = null;
+            }
+            if (gpsFallbackTimer) {
+                clearTimeout(gpsFallbackTimer);
+                gpsFallbackTimer = null;
+            }
 
-            // Premier fix immédiat (même avec précision réseau/cellulaire si GPS long à accrocher)
+            const startLowAccuracyFallback = () => {
+                if (gpsHasFix) return;
+                navigator.geolocation.getCurrentPosition(
+                    (posLow) => {
+                        applyGpsFixToMap(posLow, statusEl);
+                        if (gpsMap) gpsMap.setView([gpsCurrentPos.lat, gpsCurrentPos.lng], 16);
+                        showToast('Position GPS détectée !', 'success');
+                    },
+                    (errLow) => {
+                        if (gpsHasFix) return;
+                        const reason = errLow && errLow.code === 1
+                            ? 'Permission refusée'
+                            : (errLow && errLow.code === 2 ? 'Signal indisponible' : 'Délai dépassé');
+                        if (statusEl) statusEl.textContent = `GPS : ${reason}`;
+                        showToast(`GPS (${reason}). Vérifiez la localisation du téléphone ou ouvrez Google Maps.`, 'warning');
+                    },
+                    { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 }
+                );
+            };
+
+            // 1. Requête immédiate haute précision avec repli rapide si le GPS met trop de temps
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
                     applyGpsFixToMap(pos, statusEl);
@@ -1936,30 +1973,22 @@
                     showToast('Position GPS détectée !', 'success');
                 },
                 () => {
-                    // Repli haute précision si la première tentative a expiré
-                    navigator.geolocation.getCurrentPosition(
-                        (posHigh) => {
-                            applyGpsFixToMap(posHigh, statusEl);
-                            if (gpsMap) gpsMap.setView([gpsCurrentPos.lat, gpsCurrentPos.lng], 16);
-                        },
-                        () => {},
-                        { enableHighAccuracy: true, maximumAge: 5000, timeout: 12000 }
-                    );
+                    startLowAccuracyFallback();
                 },
-                { enableHighAccuracy: false, maximumAge: 10000, timeout: 8000 }
+                { enableHighAccuracy: true, maximumAge: 10000, timeout: 6000 }
             );
 
-            // Suivi continu de la position
+            gpsFallbackTimer = setTimeout(() => {
+                startLowAccuracyFallback();
+            }, 4500);
+
+            // 2. Suivi continu de la position
             gpsWatchId = navigator.geolocation.watchPosition(
                 (pos) => applyGpsFixToMap(pos, statusEl),
-                (err) => {
-                    const reason = err && err.code === 1
-                        ? 'Permission refusée'
-                        : (err && err.code === 2 ? 'Signal indisponible' : 'Délai dépassé');
-                    if (statusEl) statusEl.textContent = `GPS : ${reason}`;
-                    showToast(`GPS (${reason}). Vérifiez Réglages > Confidentialité > Service de localisation.`, 'warning');
+                () => {
+                    if (!gpsHasFix) startLowAccuracyFallback();
                 },
-                { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 }
+                { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
             );
         }
 
@@ -2142,10 +2171,11 @@
         }
 
         function openExternalGoogleMaps() {
-            const url = gpsDestination
-                ? `https://www.google.com/maps/dir/?api=1&destination=${gpsDestination.lat},${gpsDestination.lng}`
-                : `https://www.google.com/maps/@${gpsCurrentPos.lat},${gpsCurrentPos.lng},16z`;
-            window.open(url, '_blank');
+            const hasDestination = Boolean(gpsDestination && typeof gpsDestination.lat === 'number' && typeof gpsDestination.lng === 'number');
+            const url = hasDestination
+                ? `https://www.google.com/maps/dir/?api=1&origin=${gpsCurrentPos.lat},${gpsCurrentPos.lng}&destination=${gpsDestination.lat},${gpsDestination.lng}&travelmode=driving`
+                : `https://www.google.com/maps/search/?api=1&query=${gpsCurrentPos.lat},${gpsCurrentPos.lng}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
         }
 
         // =====================================================================
@@ -2861,42 +2891,46 @@
 
             const roadmapProviders = [
                 {
-                    url: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+                    url: 'https://mt1.google.com/vt/lyrs=m&hl=fr&x={x}&y={y}&z={z}',
+                    options: { maxZoom: 20, attribution: '&copy; Google Maps' }
                 },
                 {
-                    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap' }
+                    url: 'https://mt0.google.com/vt/lyrs=m&hl=fr&x={x}&y={y}&z={z}',
+                    options: { maxZoom: 20, attribution: '&copy; Google Maps' }
                 },
                 {
                     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; Esri' }
+                    options: { maxZoom: 19, attribution: '&copy; Esri' }
                 },
                 {
-                    url: 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+                    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    options: { maxZoom: 19, attribution: '&copy; OpenStreetMap' }
                 }
             ];
 
             const darkProviders = [
                 {
-                    url: 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+                    url: 'https://mt1.google.com/vt/lyrs=m&hl=fr&x={x}&y={y}&z={z}',
+                    options: { maxZoom: 20, className: 'map-tiles-night', attribution: '&copy; Google Maps Nuit' }
                 },
                 {
-                    url: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+                    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+                    options: { maxZoom: 19, className: 'map-tiles-night', attribution: '&copy; Esri Nuit' }
+                },
+                {
+                    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    options: { maxZoom: 19, className: 'map-tiles-night', attribution: '&copy; OpenStreetMap Nuit' }
                 }
             ];
 
             const hybridProviders = [
                 {
                     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; Esri' }
+                    options: { maxZoom: 19, attribution: '&copy; Esri' }
                 },
                 {
-                    url: 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-                    options: { maxZoom: 19, crossOrigin: true, attribution: '&copy; OpenStreetMap &copy; CARTO' }
+                    url: 'https://mt1.google.com/vt/lyrs=s&hl=fr&x={x}&y={y}&z={z}',
+                    options: { maxZoom: 20, attribution: '&copy; Google Satellite' }
                 }
             ];
 
@@ -2908,11 +2942,19 @@
             return L.tileLayer(provider.url, provider.options);
         }
 
+        function applyNightTileFilterIfNeeded(layer, style) {
+            const container = layer && layer.getContainer ? layer.getContainer() : null;
+            if (!container) return;
+            container.style.filter = style === 'dark'
+                ? 'invert(1) hue-rotate(180deg) brightness(0.88) contrast(1.08) saturate(0.85)'
+                : '';
+        }
+
         function attachBasemapWithFallback(mapInstance, style = 'roadmap', fallbackIndex = 0) {
             const layer = createBasemapTileLayer(style, fallbackIndex);
             if (!layer || !mapInstance) return layer;
 
-            const providersCount = style === 'roadmap' ? 4 : 2;
+            const providersCount = style === 'roadmap' ? 4 : (style === 'dark' ? 3 : 2);
             let loadedTiles = 0;
             let switched = false;
 
@@ -2929,9 +2971,17 @@
                 else if (mapInstance === analysisMap) analysisBasemapLayer = nextLayer;
             };
 
-            layer.on('tileload', () => {
+            layer.on('add', () => {
+                applyNightTileFilterIfNeeded(layer, style);
+            });
+
+            layer.on('tileload', (ev) => {
                 loadedTiles++;
                 clearTimeout(fallbackTimer);
+                applyNightTileFilterIfNeeded(layer, style);
+                if (style === 'dark' && ev && ev.tile) {
+                    ev.tile.style.filter = 'invert(1) hue-rotate(180deg) brightness(0.88) contrast(1.08) saturate(0.85)';
+                }
             });
 
             // Bascule dès la première tuile en erreur si aucune tuile n'a encore été chargée
@@ -2949,6 +2999,7 @@
             }, 2500);
 
             layer.addTo(mapInstance);
+            applyNightTileFilterIfNeeded(layer, style);
             return layer;
         }
 
